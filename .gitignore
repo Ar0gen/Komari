@@ -1,0 +1,17 @@
+env/
+data/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+*.spec
+.vscode/
+.idea/
+
+# 本机开发工具目录 / 文件，不入库
+.claude/
+.claude.json
+MEMORY.md
