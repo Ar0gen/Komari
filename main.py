@@ -1,6 +1,9 @@
 """桌宠 MVP 入口。"""
+
 import sys
+
 from PyQt6.QtWidgets import QApplication
+
 from pet import Pet
 
 

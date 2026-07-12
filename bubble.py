@@ -1,8 +1,9 @@
 """对话气泡：跟随宠物、几秒后自动淡出。"""
+
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtGui import QColor, QFont, QPaintEvent, QPainter, QPainterPath, QPen
+from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath, QPaintEvent, QPen
 from PyQt6.QtWidgets import QLabel, QWidget
 
 
@@ -43,7 +44,7 @@ class Bubble(QWidget):
         self.move(ax + aw // 2 - self.width() // 2, ay - self.height() + 8)
 
     # ---------- 画白底圆角 + 描边 ----------
-    def paintEvent(self, event: QPaintEvent) -> None:
+    def paintEvent(self, event: QPaintEvent | None) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
