@@ -1,0 +1,49 @@
+# 小鞠知花角色事实（specs/01-character-komari.md §2）
+# 目的：避免代码里硬编码"148cm"、"文艺部"等字面量
+# 事实核对来源：萌娘百科 · Wikipedia
+# 落地节奏：v0.2 起骨架，v0.2.x/v0.3 用到再扩
+
+character:
+  name_zh: 小鞠 知花
+  name_ja: こまり ちか
+  name_romaji: Komari Chika
+  aliases: [小鞠, 唐鞠]
+
+  # 外形
+  height_cm: 148
+  weight_kg: 41
+  hair: 红棕色
+  eyes: 金色
+  hairstyle: 蘑菇头 · 遮单眼发 · 呆毛 · 侧单马尾
+
+  # 档案
+  age: 15
+  birthday: "03-29"
+  zodiac: 白羊座
+
+  # 学校
+  school: 石蕗高中
+  grade: 1 年 A 班 / 2 年 C 班
+  club: 文艺部
+
+  # 家庭（长女属性来源）
+  family:
+    brother: 小鞠进
+    sister: 小鞠阳菜
+    order: 长女
+
+  # 声优
+  voice_actor: 寺泽百花
+
+# 官方钦点萌点（specs/01 §2.2）
+tags:
+  appearance: [蘑菇头, 遮单眼发, 呆毛]
+  personality: [贫乳, 败犬, 阴角, 社恐, 口吃, 害羞, 腐女, 姐姐]
+
+# 怪癖 / 招牌梗（specs/01 §2.4）
+quirks:
+  drink_only_school_water: true
+  cannot_drink_coffee: true
+  chopped_scallion_only: true
+  loves_pudding: true
+  signature_line: "……し、死ね"
