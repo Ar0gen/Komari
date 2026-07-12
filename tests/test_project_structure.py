@@ -9,8 +9,19 @@ from __future__ import annotations
 from pathlib import Path
 
 # v0.1 允许清单（跟 03-roadmap.md §2 v0.1 节保持一致）
-V0_1_ALLOWED_ROOT_PY: set[str] = {"main.py", "pet.py", "bubble.py", "assets_loader.py"}
-V0_1_ALLOWED_TEST_FILES: set[str] = {"test_project_structure.py", "test_assets_loader.py"}
+V0_1_ALLOWED_ROOT_PY: set[str] = {
+    "main.py",
+    "pet.py",
+    "bubble.py",
+    "assets_loader.py",
+    "dialogue.py",
+}
+V0_1_ALLOWED_TEST_FILES: set[str] = {
+    "test_project_structure.py",
+    "test_assets_loader.py",
+    "test_dialogue.py",
+    "test_domain_headless.py",
+}
 V0_1_ALLOWED_TOP_LEVEL: set[str] = {
     # 三件套
     "main.py",
@@ -30,6 +41,8 @@ V0_1_ALLOWED_TOP_LEVEL: set[str] = {
     # PR-2 破例前置（v0.2 数据层第一块，允许在 v0.1 白名单下提前落）：
     "assets_loader.py",
     "assets",
+    # PR-3 破例前置（v0.2 领域层第一块）：
+    "dialogue.py",
 }
 
 ROOT: Path = Path(__file__).parent.parent
@@ -87,13 +100,13 @@ def test_tests_dir_v0_1_scope() -> None:
 
 
 def test_no_assets_dir_in_v0_1() -> None:
-    """v0.1 明确禁止 dialogue.py / scheduler.py / config.py 等 v0.2 领域文件出现。
+    """v0.1 明确禁止 scheduler.py / config.py 等 v0.2 后续 PR 才该出现的文件。
 
     注：assets/ 从 PR-2 起允许（数据层第一块提前落），
-    但 dialogue.py / scheduler.py / config.py 仍然是 v0.2 领域层 PR-3/4/5 才该出现。
+    dialogue.py 从 PR-3 起允许（领域层第一块），
+    scheduler.py / config.py 仍然是 v0.2 领域层 PR-4/5 才该出现。
     """
     forbidden = {
-        "dialogue.py": "dialogue.py 属于 v0.2 PR-3",
         "scheduler.py": "scheduler.py 属于 v0.2 PR-4",
         "config.py": "config.py 属于 v0.2 PR-5",
     }
