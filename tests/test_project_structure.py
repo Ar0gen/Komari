@@ -3,6 +3,7 @@
 改本文件的白名单时，**必须**同时改 `specs/03-roadmap.md §2` 对应版本的
 "允许存在的文件清单"，两处字面保持一致。
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -12,26 +13,42 @@ V0_1_ALLOWED_ROOT_PY: set[str] = {"main.py", "pet.py", "bubble.py"}
 V0_1_ALLOWED_TEST_FILES: set[str] = {"test_project_structure.py"}
 V0_1_ALLOWED_TOP_LEVEL: set[str] = {
     # 三件套
-    "main.py", "pet.py", "bubble.py",
+    "main.py",
+    "pet.py",
+    "bubble.py",
     # 目录
-    "specs", "tests",
+    "specs",
+    "tests",
     # 元文件
-    "requirements.txt", "README.md", ".gitignore",
+    "requirements.txt",
+    "README.md",
+    ".gitignore",
+    # PR-1 破例前置（v0.2 工具链，允许在 v0.1 白名单下提前落，
+    # 因为 pytest/ruff/mypy 配置早于 v0.2 领域代码存在是合理的）：
+    "pyproject.toml",
+    "requirements-dev.txt",
 }
 
 ROOT: Path = Path(__file__).parent.parent
 
 # 这些目录由 .gitignore 或工具生成，可能存在也可能不存在，测试一律忽略
 IGNORED_TOP_LEVEL: set[str] = {
-    "env", "venv", ".venv",
+    "env",
+    "venv",
+    ".venv",
     "data",
     "__pycache__",
-    ".pytest_cache", ".mypy_cache", ".ruff_cache",
-    "build", "dist",
-    ".vscode", ".idea",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "build",
+    "dist",
+    ".vscode",
+    ".idea",
     ".git",
     # 工具生成，跟业务无关
-    ".claude", ".claude.json",
+    ".claude",
+    ".claude.json",
     "MEMORY.md",
 }
 
@@ -41,21 +58,16 @@ def test_no_rogue_root_py() -> None:
     actual = {p.name for p in ROOT.glob("*.py")}
     extra = actual - V0_1_ALLOWED_ROOT_PY
     assert not extra, (
-        f"根目录出现未登记的 .py：{sorted(extra)}；"
-        f"先改 specs/03-roadmap.md §v0.1 允许清单再落代码"
+        f"根目录出现未登记的 .py：{sorted(extra)}；先改 specs/03-roadmap.md §v0.1 允许清单再落代码"
     )
 
 
 def test_no_rogue_top_level() -> None:
     """根目录一级条目必须在允许清单里（忽略 gitignore/工具生成目录）。"""
-    actual = {
-        p.name for p in ROOT.iterdir()
-        if p.name not in IGNORED_TOP_LEVEL
-    }
+    actual = {p.name for p in ROOT.iterdir() if p.name not in IGNORED_TOP_LEVEL}
     extra = actual - V0_1_ALLOWED_TOP_LEVEL
     assert not extra, (
-        f"根目录出现未登记条目：{sorted(extra)}；"
-        f"先改 specs/03-roadmap.md §v0.1 允许清单再落"
+        f"根目录出现未登记条目：{sorted(extra)}；先改 specs/03-roadmap.md §v0.1 允许清单再落"
     )
 
 
@@ -64,14 +76,10 @@ def test_tests_dir_v0_1_scope() -> None:
     tests_dir = ROOT / "tests"
     if not tests_dir.exists():
         return
-    actual = {
-        p.name for p in tests_dir.iterdir()
-        if p.name != "__pycache__"
-    }
+    actual = {p.name for p in tests_dir.iterdir() if p.name != "__pycache__"}
     extra = actual - V0_1_ALLOWED_TEST_FILES
     assert not extra, (
-        f"tests/ 出现未登记文件：{sorted(extra)}；"
-        f"v0.1 阶段只允许 test_project_structure.py"
+        f"tests/ 出现未登记文件：{sorted(extra)}；v0.1 阶段只允许 test_project_structure.py"
     )
 
 
@@ -83,9 +91,5 @@ def test_no_assets_dir_in_v0_1() -> None:
         "scheduler.py": "scheduler.py 属于 v0.2",
         "config.py": "config.py 属于 v0.2",
     }
-    hits = [
-        f"{name}（{reason}）"
-        for name, reason in forbidden.items()
-        if (ROOT / name).exists()
-    ]
+    hits = [f"{name}（{reason}）" for name, reason in forbidden.items() if (ROOT / name).exists()]
     assert not hits, f"v0.1 阶段禁止出现：{hits}"

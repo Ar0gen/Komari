@@ -26,7 +26,7 @@
 
 | 能力 | 唯一选型 | 版本约束 | 备注 |
 |---|---|---|---|
-| 语言 | Python | `>=3.11,<3.12` | conda env `desktop-pet` 承载 |
+| 语言 | Python | `>=3.11,<3.12` | conda env `Komari` 承载 |
 | GUI | PyQt6 | `>=6.6,<7` | 全项目唯一 GUI 框架 |
 | 结构化数据 | PyYAML | `>=6.0` | 台词、lore、可读配置 |
 | 键鼠 idle 检测 | pynput | `>=1.7` | Windows 优先 |
@@ -220,7 +220,7 @@ def test_user_placeholder_stutter(bank: DialogueBank) -> None:
 ### 5.3 运行
 
 ```bash
-conda activate desktop-pet
+conda activate Komari
 pytest -v
 ruff check .
 ruff format --check .

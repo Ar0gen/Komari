@@ -1,0 +1,42 @@
+[project]
+name = "komari"
+version = "0.2.0.dev0"
+description = "小鞠知花桌宠 · 陪你写代码的害羞女朋友"
+requires-python = ">=3.11,<3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# 逐步开启（02 §1 "允许逐步开启"），先覆盖:
+# E/W = pycodestyle · F = pyflakes · I = isort · UP = pyupgrade · B = bugbear · SIM = simplify
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+# line-length 由 formatter 处理，check 不再报
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# 测试文件里的模式化写法（比如同名 fixture、assert 简写）允许
+"tests/*" = ["B", "SIM"]
+
+[tool.mypy]
+python_version = "3.11"
+# 逐步开启 strict，对齐 02 §1；关键项先开
+strict = false
+warn_return_any = true
+warn_unused_ignores = true
+disallow_untyped_defs = true       # 函数签名必须有注解（02 §3.2 硬要求）
+disallow_incomplete_defs = true
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+# 测试函数允许省略返回值注解，实用主义
+module = "tests.*"
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]

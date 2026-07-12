@@ -1,14 +1,14 @@
 """桌宠主体：无边框透明置顶窗口 + 拖拽 + 右键菜单 + 定时说话。"""
+
 from __future__ import annotations
 
 import random
 
-from PyQt6.QtCore import Qt, QPoint, QTimer
+from PyQt6.QtCore import QPoint, Qt, QTimer
 from PyQt6.QtGui import QAction, QContextMenuEvent, QFont, QMouseEvent
 from PyQt6.QtWidgets import QLabel, QMenu, QWidget
 
 from bubble import Bubble
-
 
 # v0.1 阶段：精灵用 emoji 占位表达"害羞女高中生"氛围，
 # v0.3 会换成 QMovie/立绘（见 specs/03-roadmap.md）。
@@ -50,8 +50,11 @@ class Pet(QWidget):
         self._sprite.setText(IDLE_FRAMES[0])
 
         # 落点：屏幕右下角上方一点
-        screen = self.screen().availableGeometry()
-        self.move(screen.right() - 160, screen.bottom() - 200)
+        screen = self.screen()
+        if screen is None:
+            return
+        geo = screen.availableGeometry()
+        self.move(geo.right() - 160, geo.bottom() - 200)
 
         # 定时切帧（idle 动画）
         self._anim_timer = QTimer(self)
@@ -79,27 +82,35 @@ class Pet(QWidget):
         self._bubble.show()
 
     # ---------- 拖拽 ----------
-    def mousePressEvent(self, event: QMouseEvent) -> None:
+    def mousePressEvent(self, event: QMouseEvent | None) -> None:
+        if event is None:
+            return
         if event.button() == Qt.MouseButton.LeftButton:
             self._drag_offset = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
             event.accept()
 
-    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+    def mouseMoveEvent(self, event: QMouseEvent | None) -> None:
+        if event is None:
+            return
         if self._drag_offset is not None and event.buttons() & Qt.MouseButton.LeftButton:
             self.move(event.globalPosition().toPoint() - self._drag_offset)
             if self._bubble is not None:
                 self._bubble.reposition()
             event.accept()
 
-    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+    def mouseReleaseEvent(self, event: QMouseEvent | None) -> None:
+        if event is None:
+            return
         self._drag_offset = None
         event.accept()
 
-    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
+    def mouseDoubleClickEvent(self, event: QMouseEvent | None) -> None:
         self._say_random()
 
     # ---------- 右键菜单 ----------
-    def contextMenuEvent(self, event: QContextMenuEvent) -> None:
+    def contextMenuEvent(self, event: QContextMenuEvent | None) -> None:
+        if event is None:
+            return
         menu = QMenu(self)
 
         act_hi = QAction("打招呼", self)
