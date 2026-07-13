@@ -115,7 +115,10 @@ class Pet(QWidget):
         # 订阅领域层 signal
         self._scheduler.idle_expired.connect(self.on_scheduler_idle_expired)
         self._scheduler.deep_night_entered.connect(self.on_scheduler_deep_night_entered)
-        self._tracker.harassment_detected.connect(self.on_tracker_harassment_detected)
+        # 反骚扰 v0.2 默认封存（specs/01 §3.3）：只有 harassment_enabled=True 才接线，
+        # 保险 1/3。默认关的情况下这条 signal 无人订阅。
+        if self._config.harassment_enabled:
+            self._tracker.harassment_detected.connect(self.on_tracker_harassment_detected)
 
     # ---------- 状态机 ----------
     def _transition_to(self, new_state: PetState) -> None:
@@ -166,7 +169,12 @@ class Pet(QWidget):
 
     # ---------- 槽：harassment ----------
     def on_tracker_harassment_detected(self, level: int) -> None:
-        """反骚扰三段式 UI 表现（specs/01 §3.3）。"""
+        """反骚扰三段式 UI 表现（specs/01 §3.3）。
+
+        v0.2 默认封存：即便 signal 被别处手动 emit 触到这里，仍需空转（保险 3/3）。
+        """
+        if not self._config.harassment_enabled:
+            return
         try:
             lv = HarassmentLevel(level)
         except ValueError:
@@ -195,9 +203,13 @@ class Pet(QWidget):
 
     # ---------- 交互：任何鼠标事件都算 activity + 视情况算 poke ----------
     def _record_interaction(self, poke_source: str) -> None:
-        """一次交互 = 重置 idle + 计入骚扰计数器。"""
+        """一次交互 = 重置 idle + 视配置计入骚扰计数器。
+
+        反骚扰 v0.2 默认封存（specs/01 §3.3）：源头切断喂给 tracker 的数据（保险 2/3）。
+        """
         self._scheduler.on_user_activity()
-        self._tracker.on_poke(poke_source)
+        if self._config.harassment_enabled:
+            self._tracker.on_poke(poke_source)
 
     def mousePressEvent(self, event: QMouseEvent | None) -> None:  # noqa: N802
         if event is None:

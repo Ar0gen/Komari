@@ -9,6 +9,7 @@
   · deep_mode=False           → specs/01 §3.4（隐藏开关，默认关）
   · muted=False               → specs/04 §2.1 状态归属表
   · allow_lewd_jokes=False    → specs/01 §3.6（胸部梗默认关闭）
+  · harassment_enabled=False  → specs/01 §3.3（v0.2 默认封存，poke 语义待打磨）
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ class Config:
     deep_mode: bool = False
     muted: bool = False
     allow_lewd_jokes: bool = False
+    harassment_enabled: bool = False  # v0.2 默认关；见 specs/01 §3.3 "v0.2 实现状态"
 
 
 def load_config(path: Path) -> Config:

@@ -70,12 +70,16 @@ def test_build_pet_returns_expected_tuple(
 def test_build_pet_connects_all_three_signals(
     qapp: QApplication, frozen_now_fn: Callable[[], datetime]
 ) -> None:
-    """签名要求：三条 signal 都被 pet 订阅了。"""
+    """签名要求：三条 signal 都被 pet 订阅了（含反骚扰，需 harassment_enabled=True）。
+
+    v0.2 默认封存后，harassment_detected 只有 `Config(harassment_enabled=True)` 才 connect。
+    见 specs/01 §3.3、tests/test_pet_smoke.py 的 F 组测试。
+    """
     from config import Config
     from main import build_pet
 
     pet, sched, tracker = build_pet(
-        config=Config(),
+        config=Config(harassment_enabled=True),
         lines_path=ASSETS_DIR / "lines.yaml",
         now_fn=frozen_now_fn,
     )
@@ -95,6 +99,31 @@ def test_build_pet_connects_all_three_signals(
         pet._bubble = None
         tracker.harassment_detected.emit(1)
         assert pet._bubble is not None
+    finally:
+        pet.close()
+
+
+def test_build_pet_does_not_connect_harassment_when_disabled(
+    qapp: QApplication, frozen_now_fn: Callable[[], datetime]
+) -> None:
+    """默认 Config() 下 tracker.harassment_detected 没被 connect（保险 1/3）。
+
+    直接 emit signal，pet 应该完全无感知 —— 状态不变，也不冒泡。
+    """
+    from config import Config
+    from harassment import HarassmentLevel
+    from main import build_pet
+    from pet import PetState
+
+    pet, _sched, tracker = build_pet(
+        config=Config(),
+        lines_path=ASSETS_DIR / "lines.yaml",
+        now_fn=frozen_now_fn,
+    )
+    try:
+        tracker.harassment_detected.emit(int(HarassmentLevel.WARN))
+        assert pet._state == PetState.IDLE
+        assert pet._bubble is None
     finally:
         pet.close()
 
