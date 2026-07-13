@@ -15,12 +15,14 @@ V0_1_ALLOWED_ROOT_PY: set[str] = {
     "bubble.py",
     "assets_loader.py",
     "dialogue.py",
+    "scheduler.py",
 }
 V0_1_ALLOWED_TEST_FILES: set[str] = {
     "test_project_structure.py",
     "test_assets_loader.py",
     "test_dialogue.py",
     "test_domain_headless.py",
+    "test_scheduler.py",
 }
 V0_1_ALLOWED_TOP_LEVEL: set[str] = {
     # 三件套
@@ -43,6 +45,8 @@ V0_1_ALLOWED_TOP_LEVEL: set[str] = {
     "assets",
     # PR-3 破例前置（v0.2 领域层第一块）：
     "dialogue.py",
+    # PR-4 破例前置（v0.2 领域层触发器）：
+    "scheduler.py",
 }
 
 ROOT: Path = Path(__file__).parent.parent
@@ -100,14 +104,14 @@ def test_tests_dir_v0_1_scope() -> None:
 
 
 def test_no_assets_dir_in_v0_1() -> None:
-    """v0.1 明确禁止 scheduler.py / config.py 等 v0.2 后续 PR 才该出现的文件。
+    """v0.1 明确禁止 config.py 等 v0.2 后续 PR 才该出现的文件。
 
     注：assets/ 从 PR-2 起允许（数据层第一块提前落），
     dialogue.py 从 PR-3 起允许（领域层第一块），
-    scheduler.py / config.py 仍然是 v0.2 领域层 PR-4/5 才该出现。
+    scheduler.py 从 PR-4 起允许（领域层触发器），
+    config.py 仍然是 v0.2 领域层 PR-5 才该出现。
     """
     forbidden = {
-        "scheduler.py": "scheduler.py 属于 v0.2 PR-4",
         "config.py": "config.py 属于 v0.2 PR-5",
     }
     hits = [f"{name}（{reason}）" for name, reason in forbidden.items() if (ROOT / name).exists()]
