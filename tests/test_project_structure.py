@@ -17,6 +17,7 @@ V0_1_ALLOWED_ROOT_PY: set[str] = {
     "dialogue.py",
     "scheduler.py",
     "harassment.py",
+    "config.py",
 }
 V0_1_ALLOWED_TEST_FILES: set[str] = {
     "test_project_structure.py",
@@ -25,6 +26,7 @@ V0_1_ALLOWED_TEST_FILES: set[str] = {
     "test_domain_headless.py",
     "test_scheduler.py",
     "test_harassment.py",
+    "test_config.py",
 }
 V0_1_ALLOWED_TOP_LEVEL: set[str] = {
     # 三件套
@@ -51,6 +53,8 @@ V0_1_ALLOWED_TOP_LEVEL: set[str] = {
     "scheduler.py",
     # PR-5 破例前置（v0.2 领域层反骚扰）：
     "harassment.py",
+    # PR-6 破例前置（v0.2 数据层用户配置）：
+    "config.py",
 }
 
 ROOT: Path = Path(__file__).parent.parent
@@ -108,15 +112,17 @@ def test_tests_dir_v0_1_scope() -> None:
 
 
 def test_no_assets_dir_in_v0_1() -> None:
-    """v0.1 明确禁止 config.py 等 v0.2 后续 PR 才该出现的文件。
+    """v0.1 明确禁止 v0.2 后续 PR 才该出现的文件。
 
     注：assets/ 从 PR-2 起允许（数据层第一块提前落），
     dialogue.py 从 PR-3 起允许（领域层第一块），
     scheduler.py 从 PR-4 起允许（领域层触发器），
-    config.py 仍然是 v0.2 领域层 PR-5 才该出现。
+    harassment.py 从 PR-5 起允许（领域层反骚扰），
+    config.py 从 PR-6 起允许（数据层用户配置）。
+    到此 v0.2 允许清单里的模块全部登记完毕；集成层（main.py wiring / 昵称弹窗
+    / pet.py 迁移）仍待 PR-7+，但那些不涉及新增 root .py 文件。
     """
-    forbidden = {
-        "config.py": "config.py 属于 v0.2 PR-5",
-    }
+    # v0.2 计划中未登记的 root .py 文件在此列表；目前所有已批准模块都已允许。
+    forbidden: dict[str, str] = {}
     hits = [f"{name}（{reason}）" for name, reason in forbidden.items() if (ROOT / name).exists()]
     assert not hits, f"v0.1 阶段禁止出现：{hits}"
