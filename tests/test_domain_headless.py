@@ -78,6 +78,15 @@ def test_harassment_module_headless() -> None:
     assert tracker.is_hidden() is False
 
 
+def test_config_module_headless() -> None:
+    """config.py 是数据层，PyQt 一点都不能沾（比 scheduler/harassment 更严）。"""
+    from config import Config, load_config
+
+    # 缺文件降级，无异常，也不需要 QApplication
+    cfg = load_config(ROOT / "definitely-not-existing.json")
+    assert isinstance(cfg, Config)
+
+
 def test_dialogue_source_has_no_qt_imports() -> None:
     """静态检查 dialogue.py 源码里没有 PyQt 字样（比 runtime 检查更硬）。"""
     src = (ROOT / "dialogue.py").read_text(encoding="utf-8")
@@ -104,3 +113,10 @@ def test_harassment_source_has_no_ui_qt() -> None:
     src = (ROOT / "harassment.py").read_text(encoding="utf-8")
     hits = [word for word in FORBIDDEN_UI_QT if word in src]
     assert not hits, f"harassment.py 领域层不允许出现 UI Qt：{hits}"
+
+
+def test_config_source_has_no_qt_imports() -> None:
+    """静态检查 config.py 数据层，PyQt 一点都不能沾。"""
+    src = (ROOT / "config.py").read_text(encoding="utf-8")
+    hits = [word for word in FORBIDDEN_ALL_QT if word in src]
+    assert not hits, f"config.py 数据层不允许出现：{hits}"
