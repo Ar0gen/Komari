@@ -18,6 +18,7 @@ V0_1_ALLOWED_ROOT_PY: set[str] = {
     "scheduler.py",
     "harassment.py",
     "config.py",
+    "nickname_dialog.py",
 }
 V0_1_ALLOWED_TEST_FILES: set[str] = {
     "test_project_structure.py",
@@ -27,6 +28,8 @@ V0_1_ALLOWED_TEST_FILES: set[str] = {
     "test_scheduler.py",
     "test_harassment.py",
     "test_config.py",
+    "test_pet_smoke.py",
+    "test_main_wiring.py",
 }
 V0_1_ALLOWED_TOP_LEVEL: set[str] = {
     # 三件套
@@ -55,6 +58,8 @@ V0_1_ALLOWED_TOP_LEVEL: set[str] = {
     "harassment.py",
     # PR-6 破例前置（v0.2 数据层用户配置）：
     "config.py",
+    # PR-7 集成收官（v0.2 UI 层昵称弹窗，跟 pet.py / bubble.py 平级）：
+    "nickname_dialog.py",
 }
 
 ROOT: Path = Path(__file__).parent.parent
