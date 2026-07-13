@@ -61,6 +61,23 @@ def test_scheduler_module_headless() -> None:
     sched.tick()  # 不该 raise，不该崩
 
 
+def test_harassment_module_headless() -> None:
+    """harassment.py 同样是 §5 例外：继承 QObject 允许，但 QWidget 不允许。"""
+    if "PyQt6.QtWidgets" in sys.modules:
+        from PyQt6.QtWidgets import QApplication
+
+        assert QApplication.instance() is None, "本测要求在无 QApplication 时跑"
+
+    from datetime import datetime
+
+    from harassment import HarassmentTracker
+
+    now = datetime(2026, 7, 13, 14, 0, 0)
+    tracker = HarassmentTracker(lambda: now)
+    tracker.on_poke()  # 不该 raise，不该崩
+    assert tracker.is_hidden() is False
+
+
 def test_dialogue_source_has_no_qt_imports() -> None:
     """静态检查 dialogue.py 源码里没有 PyQt 字样（比 runtime 检查更硬）。"""
     src = (ROOT / "dialogue.py").read_text(encoding="utf-8")
@@ -80,3 +97,10 @@ def test_scheduler_source_has_no_ui_qt() -> None:
     src = (ROOT / "scheduler.py").read_text(encoding="utf-8")
     hits = [word for word in FORBIDDEN_UI_QT if word in src]
     assert not hits, f"scheduler.py 领域层不允许出现 UI Qt：{hits}"
+
+
+def test_harassment_source_has_no_ui_qt() -> None:
+    """静态检查 harassment.py 同样只封 UI 层 Qt（QtCore 允许，§5 例外）。"""
+    src = (ROOT / "harassment.py").read_text(encoding="utf-8")
+    hits = [word for word in FORBIDDEN_UI_QT if word in src]
+    assert not hits, f"harassment.py 领域层不允许出现 UI Qt：{hits}"

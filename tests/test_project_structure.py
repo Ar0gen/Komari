@@ -16,6 +16,7 @@ V0_1_ALLOWED_ROOT_PY: set[str] = {
     "assets_loader.py",
     "dialogue.py",
     "scheduler.py",
+    "harassment.py",
 }
 V0_1_ALLOWED_TEST_FILES: set[str] = {
     "test_project_structure.py",
@@ -23,6 +24,7 @@ V0_1_ALLOWED_TEST_FILES: set[str] = {
     "test_dialogue.py",
     "test_domain_headless.py",
     "test_scheduler.py",
+    "test_harassment.py",
 }
 V0_1_ALLOWED_TOP_LEVEL: set[str] = {
     # 三件套
@@ -47,6 +49,8 @@ V0_1_ALLOWED_TOP_LEVEL: set[str] = {
     "dialogue.py",
     # PR-4 破例前置（v0.2 领域层触发器）：
     "scheduler.py",
+    # PR-5 破例前置（v0.2 领域层反骚扰）：
+    "harassment.py",
 }
 
 ROOT: Path = Path(__file__).parent.parent
