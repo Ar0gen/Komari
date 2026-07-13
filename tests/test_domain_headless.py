@@ -1,6 +1,9 @@
 """领域层不允许悄悄依赖 PyQt。specs/04 §5 硬校验。
 
 任何未来的 PR 只要给 dialogue.py 加了 PyQt 依赖，这里立刻挂。
+
+例外：Scheduler 需要继承 QObject 才能发 signal（§5 明文允许），
+所以对 scheduler.py 只封 QtWidgets/QtGui，不封 QtCore。
 """
 
 from __future__ import annotations
@@ -9,6 +12,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
+
+# dialogue.py / assets_loader.py 是"纯领域/纯数据"，PyQt 一点都不能沾
+FORBIDDEN_ALL_QT = ("PyQt6", "QtWidgets", "QtGui", "QtCore")
+# scheduler.py 是"领域层但需要 QObject/signal"，只封 UI 相关子模块
+FORBIDDEN_UI_QT = ("QtWidgets", "QtGui")
 
 
 def test_dialogue_module_headless() -> None:
@@ -34,17 +42,41 @@ def test_assets_loader_module_headless() -> None:
     assert isinstance(result, dict)
 
 
+def test_scheduler_module_headless() -> None:
+    """scheduler.py 能在没有 QApplication 的情况下 import 并构造 + tick。
+
+    §5 明文允许 Scheduler 继承 QObject 发 signal，QObject 不需要 QApplication 实例。
+    """
+    if "PyQt6.QtWidgets" in sys.modules:
+        from PyQt6.QtWidgets import QApplication
+
+        assert QApplication.instance() is None, "本测要求在无 QApplication 时跑"
+
+    from datetime import datetime
+
+    from scheduler import Scheduler
+
+    now = datetime(2026, 7, 13, 14, 0, 0)
+    sched = Scheduler(lambda: now)
+    sched.tick()  # 不该 raise，不该崩
+
+
 def test_dialogue_source_has_no_qt_imports() -> None:
     """静态检查 dialogue.py 源码里没有 PyQt 字样（比 runtime 检查更硬）。"""
     src = (ROOT / "dialogue.py").read_text(encoding="utf-8")
-    forbidden = ("PyQt6", "QtWidgets", "QtGui", "QtCore")
-    hits = [word for word in forbidden if word in src]
+    hits = [word for word in FORBIDDEN_ALL_QT if word in src]
     assert not hits, f"dialogue.py 领域层不允许出现：{hits}"
 
 
 def test_assets_loader_source_has_no_qt_imports() -> None:
     """静态检查 assets_loader.py 同样无 PyQt。"""
     src = (ROOT / "assets_loader.py").read_text(encoding="utf-8")
-    forbidden = ("PyQt6", "QtWidgets", "QtGui", "QtCore")
-    hits = [word for word in forbidden if word in src]
+    hits = [word for word in FORBIDDEN_ALL_QT if word in src]
     assert not hits, f"assets_loader.py 数据层不允许出现：{hits}"
+
+
+def test_scheduler_source_has_no_ui_qt() -> None:
+    """静态检查 scheduler.py 源码里没有 UI 层 Qt 字样（QtCore 允许，§5 例外）。"""
+    src = (ROOT / "scheduler.py").read_text(encoding="utf-8")
+    hits = [word for word in FORBIDDEN_UI_QT if word in src]
+    assert not hits, f"scheduler.py 领域层不允许出现 UI Qt：{hits}"
