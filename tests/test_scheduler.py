@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from scheduler import (
+    DEFAULT_DEEP_NIGHT_END_HOUR,
     DEFAULT_DEEP_NIGHT_HOUR,
     DEFAULT_IDLE_TIMEOUT,
     Scheduler,
@@ -202,29 +203,78 @@ def test_deep_night_starts_true_when_constructed_after_23() -> None:
     assert fires == []
 
 
-def test_deep_night_resets_after_midnight_and_fires_next_night() -> None:
-    """23:59 → 00:00 视为退出深夜；次日 22:59 → 23:00 再发一次。"""
+def test_deep_night_resets_after_end_hour_and_fires_next_night() -> None:
+    """深夜规则：23:00 起 → 次日 05:00 结束，中间跨零点不重置。
+
+    23:00 发一次；跨零点 00:00 仍算深夜，不重发；04:59 仍算深夜，不重发；
+    05:00 回白天，标志重置；次日 22:59 静默；次日 23:00 才再发一次。
+    对齐 specs/01 §3.5 修订版。
+    """
     now_fn, holder = make_clock(datetime(2026, 7, 13, 22, 59, 59))
     fires: list[None] = []
     sched = Scheduler(now_fn)
     sched.deep_night_entered.connect(lambda: fires.append(None))
 
-    sched.tick()
+    sched.tick()  # 白天，静默
     holder[0] = datetime(2026, 7, 13, 23, 0, 0)
     sched.tick()  # 第 1 次
     assert len(fires) == 1
 
-    # 跨零点：0 点视为白天，标志重置
+    # 跨零点仍是深夜，不该重发
     holder[0] = datetime(2026, 7, 14, 0, 0, 0)
+    sched.tick()
+    assert len(fires) == 1
+
+    # 凌晨 04:59 仍是深夜
+    holder[0] = datetime(2026, 7, 14, 4, 59, 59)
+    sched.tick()
+    assert len(fires) == 1
+
+    # 05:00 回白天，标志重置
+    holder[0] = datetime(2026, 7, 14, 5, 0, 0)
     sched.tick()
     holder[0] = datetime(2026, 7, 14, 12, 0, 0)
     sched.tick()
+
     # 次日再入夜
     holder[0] = datetime(2026, 7, 14, 22, 59, 59)
     sched.tick()
     holder[0] = datetime(2026, 7, 14, 23, 0, 0)
     sched.tick()  # 第 2 次
     assert len(fires) == 2
+
+
+def test_deep_night_starts_true_when_constructed_at_early_morning() -> None:
+    """凌晨 0–5 点启动 → _in_deep_night 已置位，不会发 signal（规则修订）。"""
+    now_fn, _ = make_clock(datetime(2026, 7, 14, 2, 30, 0))
+    fires: list[None] = []
+    sched = Scheduler(now_fn)
+    sched.deep_night_entered.connect(lambda: fires.append(None))
+
+    sched.tick()
+    assert fires == []
+
+
+def test_deep_night_ends_exactly_at_end_hour() -> None:
+    """04:59 → 05:00 视为退出深夜（开区间上界）。"""
+    now_fn, holder = make_clock(datetime(2026, 7, 14, 4, 59, 59))
+    fires: list[None] = []
+    sched = Scheduler(now_fn)
+    sched.deep_night_entered.connect(lambda: fires.append(None))
+
+    # 起点就在深夜，_in_deep_night 已 True，tick 不该发
+    sched.tick()
+    assert fires == []
+
+    # 05:00 回白天，标志重置；不发 signal（deep_night_entered 只在"进入"发）
+    holder[0] = datetime(2026, 7, 14, 5, 0, 0)
+    sched.tick()
+    assert fires == []
+
+    # 同日晚上再入夜 → 发一次
+    holder[0] = datetime(2026, 7, 14, 23, 0, 0)
+    sched.tick()
+    assert len(fires) == 1
 
 
 def test_custom_deep_night_hour() -> None:
@@ -235,6 +285,26 @@ def test_custom_deep_night_hour() -> None:
 
     sched.tick()
     holder[0] = datetime(2026, 7, 13, 21, 0, 0)
+    sched.tick()
+    assert len(fires) == 1
+
+
+def test_custom_deep_night_end_hour() -> None:
+    """自定义深夜结束点：改成 03 时，02:59 仍算深夜，03:00 回白天。"""
+    now_fn, holder = make_clock(datetime(2026, 7, 14, 2, 59, 59))
+    fires: list[None] = []
+    sched = Scheduler(now_fn, deep_night_end_hour=3)
+    sched.deep_night_entered.connect(lambda: fires.append(None))
+
+    # 起点在深夜，tick 不重发
+    sched.tick()
+    assert fires == []
+
+    # 03:00 回白天
+    holder[0] = datetime(2026, 7, 14, 3, 0, 0)
+    sched.tick()
+    # 同日晚上入夜
+    holder[0] = datetime(2026, 7, 14, 23, 0, 0)
     sched.tick()
     assert len(fires) == 1
 
@@ -300,3 +370,8 @@ def test_default_idle_timeout_is_30_min() -> None:
 def test_default_deep_night_hour_is_23() -> None:
     """specs/01 §3.5 钉死 23:00。"""
     assert DEFAULT_DEEP_NIGHT_HOUR == 23
+
+
+def test_default_deep_night_end_hour_is_5() -> None:
+    """specs/01 §3.5 修订版：凌晨 5:00 才回白天。"""
+    assert DEFAULT_DEEP_NIGHT_END_HOUR == 5
