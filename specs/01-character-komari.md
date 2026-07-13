@@ -101,6 +101,14 @@
 
 **非骚扰场景下永远不出现"去死"** —— 保护普通用户的观感，同时让粉丝在触发时会心一笑。
 
+**v0.2 实现状态：默认封存**
+
+- 领域层 `HarassmentTracker` 已实现并通过单测（三段式计数、逃逸窗口、5 分钟静默）
+- UI 装配层通过 `Config.harassment_enabled`（默认 `False`）**关掉信号线**：既不喂 `on_poke`，也不订阅 `harassment_detected`
+- 封存原因：Qt 鼠标事件的 `poke` 语义待打磨（一次双击 = 一次 press + 一次 doubleclick = 2 个 poke；拖拽起手的 press 也算 poke；右键菜单也算 poke）→ **正常友好交互会被误判为骚扰**
+- 用户想体验现有实现：`config.json` 里手动 `"harassment_enabled": true`
+- 打磨计划：PR-9 拆开 `_record_interaction` 语义（区分 activity vs poke，双击/拖拽/菜单不算 poke），完成后默认改为 `True`
+
 ### 3.4 腐女彩蛋（对齐决策：**藏，一般深度**）
 
 **触发条件**（任一）：

@@ -64,11 +64,15 @@ def frozen_now_fn(frozen_now: datetime) -> NowFn:
 
 @pytest.fixture
 def pet_bundle(qapp: QApplication, frozen_now_fn: NowFn) -> Iterator[Bundle]:
-    """build_pet 装配一整套，返回 (pet, scheduler, tracker)。"""
+    """build_pet 装配一整套，返回 (pet, scheduler, tracker)。
+
+    这个 bundle 显式开着 harassment_enabled=True，是给"反骚扰 UI 表现"用例用的。
+    默认关的场景另开 fixture / 单独测。
+    """
     from config import Config
     from main import build_pet
 
-    config = Config(user_nickname="温水")
+    config = Config(user_nickname="温水", harassment_enabled=True)
     pet, sched, tracker = build_pet(
         config=config,
         lines_path=ASSETS_DIR / "lines.yaml",
@@ -150,7 +154,7 @@ def test_hidden_pet_ignores_mouse_via_tracker_is_hidden(
     # 手动构造 tracker + pet 装配（要用可推进的时钟）
     now = [datetime(2026, 7, 13, 14, 0, 0)]
     pet, _sched, tracker = build_pet(
-        config=Config(),
+        config=Config(harassment_enabled=True),
         lines_path=ASSETS_DIR / "lines.yaml",
         now_fn=lambda: now[0],
     )
@@ -229,5 +233,93 @@ def test_nickname_flows_through_to_dialogue(qapp: QApplication, frozen_now_fn: N
         assert pet._bubble is not None
         text = pet._bubble._label.text()
         assert "温、温水" in text, f"渲染结果里没有首字重复的昵称：{text!r}"
+    finally:
+        pet.close()
+
+
+# ---------- F. 反骚扰 v0.2 默认封存（PR-8） ----------
+
+
+def test_harassment_disabled_by_default_does_not_feed_poke(
+    qapp: QApplication, frozen_now_fn: NowFn
+) -> None:
+    """默认 Config() 下疯狂戳精灵 → tracker 不累计 poke → 不 emit signal → pet 无反应。
+
+    保险 2/3（`_record_interaction` 里的 `if enabled`）。
+    """
+    from config import Config
+    from harassment import POKE_THRESHOLD
+    from main import build_pet
+    from pet import PetState
+
+    pet, _sched, tracker = build_pet(
+        config=Config(),  # ← harassment_enabled 默认 False
+        lines_path=ASSETS_DIR / "lines.yaml",
+        now_fn=frozen_now_fn,
+    )
+    try:
+        # 走正常交互路径连戳 10 下（远超 POKE_THRESHOLD=3）
+        for _ in range(POKE_THRESHOLD * 3):
+            pet._record_interaction("test_poke")
+
+        # tracker 内部 pokes 队列应该是空的（`on_poke` 从没被调过）
+        assert len(tracker._pokes) == 0
+        # 状态没进 HARASSED / HIDDEN
+        assert pet._state == PetState.IDLE
+        # tracker 也没进 hidden
+        assert tracker.is_hidden() is False
+    finally:
+        pet.close()
+
+
+def test_harassment_disabled_config_ignores_manual_signal_emit(
+    qapp: QApplication, frozen_now_fn: NowFn
+) -> None:
+    """就算未来有人给 tracker.harassment_detected 加了别的 connect 并手动 emit HIDE，
+    默认关的情况下 pet 的 slot 也会空转。
+
+    保险 3/3（`on_tracker_harassment_detected` 头部的 `if not enabled: return`）。
+    这测的是"意图不是实现"—— 直接绕过 wiring 检验 slot 自身的兜底。
+    """
+    from config import Config
+    from harassment import HarassmentLevel
+    from main import build_pet
+    from pet import PetState
+
+    pet, _sched, _tracker = build_pet(
+        config=Config(),  # ← 默认关
+        lines_path=ASSETS_DIR / "lines.yaml",
+        now_fn=frozen_now_fn,
+    )
+    try:
+        # 直接调 slot 本体，模拟"就算 signal connect 了、也触发了"这个最坏情况
+        pet.on_tracker_harassment_detected(int(HarassmentLevel.HIDE))
+        assert pet._state == PetState.IDLE  # 没进 HIDDEN
+        assert pet._bubble is None
+    finally:
+        pet.close()
+
+
+def test_harassment_enabled_still_works_end_to_end(
+    qapp: QApplication, frozen_now_fn: NowFn
+) -> None:
+    """反骚扰功能显式开启时链路还能正常跑（PR-9 打磨的前提是这条链路本身还活着）。
+
+    这是保险 1/3（wiring `if enabled` 分支的 True 路径）的正向覆盖。
+    """
+    from config import Config
+    from harassment import HarassmentLevel
+    from main import build_pet
+    from pet import PetState
+
+    pet, _sched, tracker = build_pet(
+        config=Config(harassment_enabled=True),
+        lines_path=ASSETS_DIR / "lines.yaml",
+        now_fn=frozen_now_fn,
+    )
+    try:
+        tracker.harassment_detected.emit(int(HarassmentLevel.WARN))
+        assert pet._state == PetState.HARASSED
+        assert pet._bubble is not None
     finally:
         pet.close()
