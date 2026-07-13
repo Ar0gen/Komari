@@ -30,9 +30,17 @@ disallow_incomplete_defs = true
 check_untyped_defs = true
 
 [[tool.mypy.overrides]]
-# 测试函数允许省略返回值注解，实用主义
+# 测试函数允许省略返回值注解，实用主义。也允许部分参数不带类型
+# （fixture 常常混着 qapp / monkeypatch 等 pytest 内置，全标全冗余）。
 module = "tests.*"
 disallow_untyped_defs = false
+disallow_incomplete_defs = false
+
+[[tool.mypy.overrides]]
+# pynput 官方没提供 stub，types-pynput 又是社区包；v0.2 装配层只调 3 个方法，
+# 走 ignore_missing_imports 兜住，避免为 dev 依赖引入 types-* 额外维护成本。
+module = "pynput.*"
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 minversion = "8.0"
