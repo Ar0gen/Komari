@@ -1,36 +1,85 @@
-"""桌宠主体：无边框透明置顶窗口 + 拖拽 + 右键菜单 + 定时说话。"""
+"""桌宠 UI 层：无边框透明置顶窗 + 拖拽 + 右键菜单 + 状态机。
+
+跟 specs/04-architecture.md §1 分层图对齐：UI 层，向下依赖 dialogue / scheduler /
+harassment 领域层与 config 数据层，全部走构造参数注入（04 §1.3）。
+
+跟 specs/04 §2.3 对齐：使用 PetState 枚举 + _transition_to() 集中转移，
+禁止散布 self._state = ...。
+
+跟 specs/01-character-komari.md 台词与行为对齐：
+  · idle_long / deep_night 通过 scheduler signal 触发（§3.5）
+  · harass_warn / harass_burst / HIDDEN 通过 harassment tracker signal 触发（§3.3）
+  · 昵称占位符 {user} 由 dialogue 层渲染（§3.2）
+
+v0.1 遗留的硬编码 LINES 列表 + 定时说话 QTimer 已迁走：
+  · 台词来源 → dialogue.DialogueBank
+  · idle 触发 → scheduler.Scheduler.idle_expired signal
+"""
 
 from __future__ import annotations
 
-import random
+from enum import Enum
 
 from PyQt6.QtCore import QPoint, Qt, QTimer
 from PyQt6.QtGui import QAction, QContextMenuEvent, QFont, QMouseEvent
 from PyQt6.QtWidgets import QLabel, QMenu, QWidget
 
 from bubble import Bubble
+from config import Config
+from dialogue import DialogueBank
+from harassment import HIDE_DURATION, HarassmentLevel, HarassmentTracker
+from scheduler import Scheduler
 
-# v0.1 阶段：精灵用 emoji 占位表达"害羞女高中生"氛围，
-# v0.3 会换成 QMovie/立绘（见 specs/03-roadmap.md）。
+# 精灵 emoji 占位（v0.3 立绘时换 QMovie）
 IDLE_FRAMES = ["🌸", "😳", "🙈", "📖"]
+HIDDEN_FRAME = "💨"  # HIDDEN 状态占位，v0.3 换成"背影"立绘
 
-# v0.1 硬编码台词池，全部为 L0/L1 结巴（见 specs/01-character-komari.md §3.1、§5）。
-# L2/L3 等 v0.2 dialogue.py 分层落地后再进；此处不允许出现 OOC 直球或其他角色专属台词。
-LINES = [
-    "嗯、嗯，我在。",
-    "你、你回来啦。",
-    "……今、今天也想陪你写代码。",
-    "那、那个……你没事吧？",
-    "……要、要不要休息一下？",
-    "嗯……做、做得不错嘛。",
-]
+# HIDDEN 静默时长以 harassment tracker 为唯一真相源，
+# 这里用 QTimer 只是主动把 UI 拉回 IDLE；即便 timer 失效，
+# tracker.is_hidden() 仍然会在 mouse 事件里拦住交互（双保险）
+HIDE_DURATION_MS = int(HIDE_DURATION.total_seconds() * 1000)
+
+
+class PetState(Enum):
+    """宠物 UI 状态。specs/04 §2.3。"""
+
+    IDLE = "idle"
+    TALKING = "talking"
+    HIDDEN = "hidden"  # 反骚扰"跑掉"了
+    HARASSED = "harassed"  # WARN / BURST 破防中
 
 
 class Pet(QWidget):
-    def __init__(self) -> None:
-        super().__init__()
+    def __init__(
+        self,
+        *,
+        bank: DialogueBank,
+        scheduler: Scheduler,
+        tracker: HarassmentTracker,
+        config: Config,
+        nickname: str,
+        parent: QWidget | None = None,
+    ) -> None:
+        """
+        Args:
+            bank: 台词库（领域层）
+            scheduler: 时钟触发器（领域层）
+            tracker: 反骚扰追踪器（领域层）
+            config: 用户配置（数据层）
+            nickname: 当前昵称（04 §2.1 状态归属：从 config 派生但显式传入，避免
+                每次 render 都读 config.user_nickname）
+            parent: Qt 对象树父节点
+        """
+        super().__init__(parent)
+        self._bank = bank
+        self._scheduler = scheduler
+        self._tracker = tracker
+        self._config = config
+        self._nickname = nickname
+
         self._drag_offset: QPoint | None = None
         self._bubble: Bubble | None = None
+        self._state: PetState = PetState.IDLE
 
         # 无边框 + 置顶 + 工具窗口（不占任务栏）
         self.setWindowFlags(
@@ -41,7 +90,7 @@ class Pet(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.resize(120, 120)
 
-        # 精灵：用 QLabel 承载 emoji，后续替换成 QMovie/QPixmap 即可
+        # 精灵：QLabel 承载 emoji，后续替换成 QMovie/QPixmap 即可
         self._sprite = QLabel(self)
         self._sprite.setFont(QFont("Segoe UI Emoji", 72))
         self._sprite.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -51,75 +100,161 @@ class Pet(QWidget):
 
         # 落点：屏幕右下角上方一点
         screen = self.screen()
-        if screen is None:
-            return
-        geo = screen.availableGeometry()
-        self.move(geo.right() - 160, geo.bottom() - 200)
+        if screen is not None:
+            geo = screen.availableGeometry()
+            self.move(geo.right() - 160, geo.bottom() - 200)
 
         # 定时切帧（idle 动画）
         self._anim_timer = QTimer(self)
         self._anim_timer.timeout.connect(self._next_frame)
         self._anim_timer.start(600)
 
-        # 定时冒泡说话
-        self._talk_timer = QTimer(self)
-        self._talk_timer.timeout.connect(self._say_random)
-        self._talk_timer.start(8000)
+        # HIDDEN 结束定时器（QTimer.singleShot 每次触发时重新起）
+        self._hide_timer: QTimer | None = None
+
+        # 订阅领域层 signal
+        self._scheduler.idle_expired.connect(self.on_scheduler_idle_expired)
+        self._scheduler.deep_night_entered.connect(self.on_scheduler_deep_night_entered)
+        self._tracker.harassment_detected.connect(self.on_tracker_harassment_detected)
+
+    # ---------- 状态机 ----------
+    def _transition_to(self, new_state: PetState) -> None:
+        """集中状态转移（specs/04 §2.3 禁止散布 self._state = ...）。"""
+        if new_state == self._state:
+            return
+        self._state = new_state
+        if new_state == PetState.HIDDEN:
+            self._sprite.setText(HIDDEN_FRAME)
+        elif new_state == PetState.IDLE:
+            self._sprite.setText(IDLE_FRAMES[self._frame_index])
 
     # ---------- 动画 ----------
     def _next_frame(self) -> None:
+        if self._state == PetState.HIDDEN:
+            return
         self._frame_index = (self._frame_index + 1) % len(IDLE_FRAMES)
         self._sprite.setText(IDLE_FRAMES[self._frame_index])
 
     # ---------- 说话 ----------
-    def _say_random(self) -> None:
-        self.say(random.choice(LINES))
-
     def say(self, text: str) -> None:
+        """静音开关生效时不冒泡（specs/04 §2.1 muted 状态）。"""
+        if self._config.muted:
+            return
         if self._bubble is not None:
             self._bubble.close()
         self._bubble = Bubble(text, anchor=self)
         self._bubble.show()
 
-    # ---------- 拖拽 ----------
-    def mousePressEvent(self, event: QMouseEvent | None) -> None:
+    def _say_from(self, key: str) -> None:
+        """从 dialogue 挑一句并 say；缺 key 就静默。"""
+        text = self._bank.render(key, user=self._nickname)
+        if text is not None:
+            self.say(text)
+
+    # ---------- 槽：scheduler ----------
+    def on_scheduler_idle_expired(self) -> None:
+        """30 分钟无操作 → 姐姐属性冒头（specs/01 §3.5 idle_long）。"""
+        if self._state == PetState.HIDDEN:
+            return
+        self._say_from("idle_long.L1")
+
+    def on_scheduler_deep_night_entered(self) -> None:
+        """进入深夜时段 → deep_night.L1（specs/01 §3.5）。"""
+        if self._state == PetState.HIDDEN:
+            return
+        self._say_from("deep_night.L1")
+
+    # ---------- 槽：harassment ----------
+    def on_tracker_harassment_detected(self, level: int) -> None:
+        """反骚扰三段式 UI 表现（specs/01 §3.3）。"""
+        try:
+            lv = HarassmentLevel(level)
+        except ValueError:
+            return
+        if lv == HarassmentLevel.WARN:
+            self._transition_to(PetState.HARASSED)
+            self._say_from("harass_warn.L2")
+        elif lv == HarassmentLevel.BURST:
+            self._transition_to(PetState.HARASSED)
+            self._say_from("harass_burst.L3")
+        elif lv == HarassmentLevel.HIDE:
+            self._transition_to(PetState.HIDDEN)
+            if self._bubble is not None:
+                self._bubble.close()
+                self._bubble = None
+            # 5 分钟后回 IDLE；tracker.is_hidden() 是 mouse 事件的判定源，
+            # 此处 timer 只是主动把 UI 拉回来
+            self._hide_timer = QTimer(self)
+            self._hide_timer.setSingleShot(True)
+            self._hide_timer.timeout.connect(self._on_hide_end)
+            self._hide_timer.start(HIDE_DURATION_MS)
+
+    def _on_hide_end(self) -> None:
+        self._hide_timer = None
+        self._transition_to(PetState.IDLE)
+
+    # ---------- 交互：任何鼠标事件都算 activity + 视情况算 poke ----------
+    def _record_interaction(self, poke_source: str) -> None:
+        """一次交互 = 重置 idle + 计入骚扰计数器。"""
+        self._scheduler.on_user_activity()
+        self._tracker.on_poke(poke_source)
+
+    def mousePressEvent(self, event: QMouseEvent | None) -> None:  # noqa: N802
         if event is None:
+            return
+        if self._tracker.is_hidden():
+            event.ignore()
             return
         if event.button() == Qt.MouseButton.LeftButton:
             self._drag_offset = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
+            self._record_interaction("press")
             event.accept()
 
-    def mouseMoveEvent(self, event: QMouseEvent | None) -> None:
+    def mouseMoveEvent(self, event: QMouseEvent | None) -> None:  # noqa: N802
         if event is None:
+            return
+        if self._tracker.is_hidden():
+            event.ignore()
             return
         if self._drag_offset is not None and event.buttons() & Qt.MouseButton.LeftButton:
             self.move(event.globalPosition().toPoint() - self._drag_offset)
             if self._bubble is not None:
                 self._bubble.reposition()
+            # 不在拖拽里 record_interaction，避免连续移动 spam poke
             event.accept()
 
-    def mouseReleaseEvent(self, event: QMouseEvent | None) -> None:
+    def mouseReleaseEvent(self, event: QMouseEvent | None) -> None:  # noqa: N802
         if event is None:
             return
         self._drag_offset = None
         event.accept()
 
-    def mouseDoubleClickEvent(self, event: QMouseEvent | None) -> None:
-        self._say_random()
-
-    # ---------- 右键菜单 ----------
-    def contextMenuEvent(self, event: QContextMenuEvent | None) -> None:
+    def mouseDoubleClickEvent(self, event: QMouseEvent | None) -> None:  # noqa: N802
         if event is None:
             return
+        if self._tracker.is_hidden():
+            event.ignore()
+            return
+        self._record_interaction("double_click")
+        self._say_from("greet.L1")
+
+    def contextMenuEvent(self, event: QContextMenuEvent | None) -> None:  # noqa: N802
+        if event is None:
+            return
+        if self._tracker.is_hidden():
+            event.ignore()
+            return
+        self._record_interaction("right_click")
+
         menu = QMenu(self)
 
         act_hi = QAction("打招呼", self)
-        act_hi.triggered.connect(lambda: self.say("嗯、嗯。你、你回来啦。"))
+        act_hi.triggered.connect(lambda: self._say_from("greet.L1"))
         menu.addAction(act_hi)
 
-        act_next = QAction("下一句", self)
-        act_next.triggered.connect(self._say_random)
-        menu.addAction(act_next)
+        act_bye = QAction("再见", self)
+        act_bye.triggered.connect(lambda: self._say_from("goodnight.L1"))
+        menu.addAction(act_bye)
 
         menu.addSeparator()
 
