@@ -106,8 +106,35 @@ sprite.py                                    # 立绘加载与降级接口（UI 
 tests/test_sprite.py                         # 立绘资源优先级与降级契约测试
 tray.py                                      # 系统托盘（UI 层）
 settings_window.py                           # 设置窗口（UI 层）
+tests/test_tray.py                           # 托盘与设置窗口行为测试
 build.spec 或 pyinstaller 配置                # 打包脚本
 ```
+
+#### PR-10 · 系统托盘与设置窗口
+
+**托盘行为**：
+
+- 托盘图标使用现有 `assets/sprites/idle.png`，不新增美术资源
+- 菜单固定为“显示/隐藏小鞠”“设置”“退出”
+- 单击托盘图标切换桌宠显示状态；菜单项文字跟随当前可见性更新
+- “设置”重复触发时复用并激活同一个窗口，不创建多份表单
+- “退出”调用应用层注入的退出回调；不在 `tray.py` 直接创建或销毁 `QApplication`
+- `QSystemTrayIcon.isSystemTrayAvailable()` 为假时记录 warning 并跳过托盘，桌宠继续运行
+
+**设置行为**：
+
+- 表单只展示 `user_nickname / deep_mode / muted / allow_lewd_jokes`
+- 永久封存的 `harassment_enabled` 不出现在界面；保存时保留载入值，不借 PR-10 改写兼容字段
+- 保存时构造新的 frozen `Config` 并交给应用层回调写入 `data/config.json`
+- 保存成功后提示“已保存，重启后生效”；PR-10 不做运行时热更新
+- 取消或直接关闭窗口不得触发保存；空昵称保存为 `Config` 默认昵称“你”
+
+**职责边界**：
+
+- `settings_window.py` 只管理表单与新 `Config` 的构造，不直接读写文件
+- `tray.py` 只管理托盘、菜单和窗口显隐，通过构造参数接收宠物窗口、设置窗口与退出回调
+- `main.py` 负责托盘可用性探测、对象装配、`save_config` 回调和 Qt 对象保活
+- PR-10 不包含 PyInstaller、运行时配置热更新、Agent hook 或新的状态立绘
 
 ---
 
