@@ -120,6 +120,8 @@ build.spec 或 pyinstaller 配置                # 打包脚本
 - “设置”重复触发时复用并激活同一个窗口，不创建多份表单
 - “退出”调用应用层注入的退出回调；不在 `tray.py` 直接创建或销毁 `QApplication`
 - `QSystemTrayIcon.isSystemTrayAvailable()` 为假时记录 warning 并跳过托盘，桌宠继续运行
+- 托盘模式设置 `quitOnLastWindowClosed=False`，隐藏桌宠后关闭设置窗口不得意外结束进程
+- 桌宠右键“退出”改为发出 `Pet.quit_selected` signal，由 `main.py` 连接 `app.quit()`；用户可见行为保持不变
 
 **设置行为**：
 
