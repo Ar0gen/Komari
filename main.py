@@ -17,7 +17,7 @@ from datetime import datetime
 from pathlib import Path
 
 from PyQt6.QtCore import QTimer
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QApplication, QSystemTrayIcon, QWidget
 
 from assets_loader import load_lines
 from config import Config, load_config, save_config
@@ -26,6 +26,8 @@ from harassment import HarassmentTracker
 from nickname_dialog import DEFAULT_NICKNAME, ask_nickname
 from pet import Pet
 from scheduler import Scheduler
+from settings_window import SettingsWindow
+from tray import TrayController
 
 logger = logging.getLogger(__name__)
 
@@ -34,8 +36,14 @@ DATA_DIR = ROOT / "data"
 ASSETS_DIR = ROOT / "assets"
 CONFIG_PATH = DATA_DIR / "config.json"
 LINES_PATH = ASSETS_DIR / "lines.yaml"
+TRAY_ICON_PATH = ASSETS_DIR / "sprites" / "idle.png"
 
 TICK_INTERVAL_MS = 1000  # scheduler.tick() 每秒喂一次（02 §9 不允许 <500ms）
+
+
+def configure_application_for_tray(app: QApplication) -> None:
+    """托盘常驻：关闭最后一个窗口不等于退出应用。"""
+    app.setQuitOnLastWindowClosed(False)
 
 
 def build_pet(
@@ -106,6 +114,35 @@ def install_global_activity_hook(scheduler: Scheduler) -> object | None:
     return (kl, ml)
 
 
+def install_system_tray(
+    *,
+    app: QApplication,
+    pet: QWidget,
+    config: Config,
+    config_path: Path,
+    icon_path: Path,
+    is_available: Callable[[], bool] = QSystemTrayIcon.isSystemTrayAvailable,
+) -> TrayController | None:
+    """装配系统托盘；平台不支持时只降级，不影响桌宠主窗口。"""
+    if not is_available():
+        logger.warning("系统托盘不可用，跳过托盘功能")
+        return None
+
+    configure_application_for_tray(app)
+    settings = SettingsWindow(
+        config=config,
+        save_fn=lambda updated: save_config(config_path, updated),
+    )
+    controller = TrayController(
+        pet=pet,
+        settings_window=settings,
+        quit_fn=app.quit,
+        icon_path=icon_path,
+    )
+    controller.show()
+    return controller
+
+
 def main() -> None:
     logging.basicConfig(
         level=logging.INFO,
@@ -113,7 +150,6 @@ def main() -> None:
     )
 
     app = QApplication(sys.argv)
-    app.setQuitOnLastWindowClosed(True)
 
     config = ensure_config(CONFIG_PATH)
     logger.info(
@@ -128,6 +164,7 @@ def main() -> None:
         lines_path=LINES_PATH,
         now_fn=datetime.now,
     )
+    pet.quit_selected.connect(app.quit)
     # tracker 已挂到 pet 的 signal，但没进 Qt 对象树；显式保引用防 GC。
     pet._tracker_ref = tracker  # type: ignore[attr-defined]
 
@@ -142,6 +179,17 @@ def main() -> None:
         pet._activity_hook_ref = activity_hook  # type: ignore[attr-defined]
 
     pet.show()
+
+    tray_controller = install_system_tray(
+        app=app,
+        pet=pet,
+        config=config,
+        config_path=CONFIG_PATH,
+        icon_path=TRAY_ICON_PATH,
+    )
+    if tray_controller is not None:
+        pet._tray_controller_ref = tray_controller  # type: ignore[attr-defined]
+
     sys.exit(app.exec())
 
 
