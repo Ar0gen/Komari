@@ -95,6 +95,20 @@ def test_build_pet_wires_all_five_layers(pet_bundle: Bundle) -> None:
     assert pet._state.value == "idle"
 
 
+def test_pet_uses_fixed_canvas_sprite_and_switches_visual_state(pet_bundle: Bundle) -> None:
+    from pet import PetState
+    from sprite import Sprite, SpriteSource
+
+    pet, _, _ = pet_bundle
+    assert isinstance(pet._sprite, Sprite)
+    assert pet.size().width() == 320
+    assert pet.size().height() == 480
+    assert pet._sprite.source == SpriteSource.PNG
+
+    pet._transition_to(PetState.TALKING)
+    assert pet._sprite.source == SpriteSource.PNG
+
+
 # ---------- B. signal 路径 ----------
 
 

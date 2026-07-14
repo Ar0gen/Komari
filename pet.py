@@ -19,20 +19,23 @@ v0.1 遗留的硬编码 LINES 列表 + 定时说话 QTimer 已迁走：
 from __future__ import annotations
 
 from enum import Enum
+from pathlib import Path
 
 from PyQt6.QtCore import QPoint, Qt, QTimer
-from PyQt6.QtGui import QAction, QContextMenuEvent, QFont, QMouseEvent
-from PyQt6.QtWidgets import QLabel, QMenu, QWidget
+from PyQt6.QtGui import QAction, QContextMenuEvent, QMouseEvent
+from PyQt6.QtWidgets import QMenu, QWidget
 
 from bubble import Bubble
 from config import Config
 from dialogue import DialogueBank
 from harassment import HIDE_DURATION, HarassmentLevel, HarassmentTracker
 from scheduler import Scheduler
+from sprite import Sprite
 
-# 精灵 emoji 占位（v0.3 立绘时换 QMovie）
+# 精灵资源损坏或缺失时的最终 emoji 降级。
 IDLE_FRAMES = ["🌸", "😳", "🙈", "📖"]
-HIDDEN_FRAME = "💨"  # HIDDEN 状态占位，v0.3 换成"背影"立绘
+HIDDEN_FRAME = "💨"
+DEFAULT_SPRITE_DIR = Path(__file__).parent / "assets" / "sprites"
 
 # HIDDEN 静默时长以 harassment tracker 为唯一真相源，
 # 这里用 QTimer 只是主动把 UI 拉回 IDLE；即便 timer 失效，
@@ -58,6 +61,7 @@ class Pet(QWidget):
         tracker: HarassmentTracker,
         config: Config,
         nickname: str,
+        sprite_dir: Path | None = None,
         parent: QWidget | None = None,
     ) -> None:
         """
@@ -68,6 +72,7 @@ class Pet(QWidget):
             config: 用户配置（数据层）
             nickname: 当前昵称（04 §2.1 状态归属：从 config 派生但显式传入，避免
                 每次 render 都读 config.user_nickname）
+            sprite_dir: 状态立绘目录；不传则使用项目运行时 assets/sprites
             parent: Qt 对象树父节点
         """
         super().__init__(parent)
@@ -88,21 +93,19 @@ class Pet(QWidget):
             | Qt.WindowType.Tool
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.resize(120, 120)
+        self.resize(320, 480)
 
-        # 精灵：QLabel 承载 emoji，后续替换成 QMovie/QPixmap 即可
-        self._sprite = QLabel(self)
-        self._sprite.setFont(QFont("Segoe UI Emoji", 72))
-        self._sprite.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._sprite.setGeometry(0, 0, 120, 120)
-        self._frame_index = 0
-        self._sprite.setText(IDLE_FRAMES[0])
+        self._sprite = Sprite(
+            sprite_dir=sprite_dir or DEFAULT_SPRITE_DIR,
+            emoji_frames=IDLE_FRAMES,
+            parent=self,
+        )
 
         # 落点：屏幕右下角上方一点
         screen = self.screen()
         if screen is not None:
             geo = screen.availableGeometry()
-            self.move(geo.right() - 160, geo.bottom() - 200)
+            self.move(geo.right() - self.width() - 40, geo.bottom() - self.height() - 40)
 
         # 定时切帧（idle 动画）
         self._anim_timer = QTimer(self)
@@ -127,16 +130,17 @@ class Pet(QWidget):
             return
         self._state = new_state
         if new_state == PetState.HIDDEN:
-            self._sprite.setText(HIDDEN_FRAME)
+            self._sprite.set_state("hidden", fallback_text=HIDDEN_FRAME)
         elif new_state == PetState.IDLE:
-            self._sprite.setText(IDLE_FRAMES[self._frame_index])
+            self._sprite.set_state("idle")
+        elif new_state == PetState.TALKING:
+            self._sprite.set_state("talking")
 
     # ---------- 动画 ----------
     def _next_frame(self) -> None:
         if self._state == PetState.HIDDEN:
             return
-        self._frame_index = (self._frame_index + 1) % len(IDLE_FRAMES)
-        self._sprite.setText(IDLE_FRAMES[self._frame_index])
+        self._sprite.advance_fallback_frame()
 
     # ---------- 说话 ----------
     def say(self, text: str) -> None:

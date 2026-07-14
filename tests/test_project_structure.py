@@ -19,6 +19,7 @@ V0_1_ALLOWED_ROOT_PY: set[str] = {
     "harassment.py",
     "config.py",
     "nickname_dialog.py",
+    "sprite.py",
 }
 V0_1_ALLOWED_TEST_FILES: set[str] = {
     "test_project_structure.py",
@@ -30,6 +31,7 @@ V0_1_ALLOWED_TEST_FILES: set[str] = {
     "test_config.py",
     "test_pet_smoke.py",
     "test_main_wiring.py",
+    "test_sprite.py",
 }
 V0_1_ALLOWED_TOP_LEVEL: set[str] = {
     # 三件套
@@ -60,6 +62,8 @@ V0_1_ALLOWED_TOP_LEVEL: set[str] = {
     "config.py",
     # PR-7 集成收官（v0.2 UI 层昵称弹窗，跟 pet.py / bubble.py 平级）：
     "nickname_dialog.py",
+    # PR-9（v0.3 状态立绘加载与独立降级接口）：
+    "sprite.py",
 }
 
 ROOT: Path = Path(__file__).parent.parent
