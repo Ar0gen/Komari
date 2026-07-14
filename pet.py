@@ -19,20 +19,24 @@ v0.1 遗留的硬编码 LINES 列表 + 定时说话 QTimer 已迁走：
 from __future__ import annotations
 
 from enum import Enum
+from pathlib import Path
 
 from PyQt6.QtCore import QPoint, Qt, QTimer
-from PyQt6.QtGui import QAction, QContextMenuEvent, QFont, QMouseEvent
-from PyQt6.QtWidgets import QLabel, QMenu, QWidget
+from PyQt6.QtGui import QAction, QContextMenuEvent, QMouseEvent
+from PyQt6.QtWidgets import QMenu, QWidget
 
 from bubble import Bubble
 from config import Config
 from dialogue import DialogueBank
 from harassment import HIDE_DURATION, HarassmentLevel, HarassmentTracker
 from scheduler import Scheduler
+from sprite import Sprite
 
-# 精灵 emoji 占位（v0.3 立绘时换 QMovie）
+# 精灵资源损坏或缺失时的最终 emoji 降级。
 IDLE_FRAMES = ["🌸", "😳", "🙈", "📖"]
-HIDDEN_FRAME = "💨"  # HIDDEN 状态占位，v0.3 换成"背影"立绘
+HIDDEN_FRAME = "💨"
+DEFAULT_SPRITE_DIR = Path(__file__).parent / "assets" / "sprites"
+DIALOGUE_DISPLAY_MS = 4000
 
 # HIDDEN 静默时长以 harassment tracker 为唯一真相源，
 # 这里用 QTimer 只是主动把 UI 拉回 IDLE；即便 timer 失效，
@@ -45,8 +49,13 @@ class PetState(Enum):
 
     IDLE = "idle"
     TALKING = "talking"
-    HIDDEN = "hidden"  # 反骚扰"跑掉"了
+    GREETING = "greeting"
+    DEEP_NIGHT = "deep_night"
+    HIDDEN = "hidden"  # 反骚扰“跑掉”了
     HARASSED = "harassed"  # WARN / BURST 破防中
+
+
+TRANSIENT_STATES = frozenset({PetState.TALKING, PetState.GREETING, PetState.DEEP_NIGHT})
 
 
 class Pet(QWidget):
@@ -58,6 +67,7 @@ class Pet(QWidget):
         tracker: HarassmentTracker,
         config: Config,
         nickname: str,
+        sprite_dir: Path | None = None,
         parent: QWidget | None = None,
     ) -> None:
         """
@@ -68,6 +78,7 @@ class Pet(QWidget):
             config: 用户配置（数据层）
             nickname: 当前昵称（04 §2.1 状态归属：从 config 派生但显式传入，避免
                 每次 render 都读 config.user_nickname）
+            sprite_dir: 状态立绘目录；不传则使用项目运行时 assets/sprites
             parent: Qt 对象树父节点
         """
         super().__init__(parent)
@@ -88,26 +99,31 @@ class Pet(QWidget):
             | Qt.WindowType.Tool
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.resize(120, 120)
+        self.resize(320, 480)
 
-        # 精灵：QLabel 承载 emoji，后续替换成 QMovie/QPixmap 即可
-        self._sprite = QLabel(self)
-        self._sprite.setFont(QFont("Segoe UI Emoji", 72))
-        self._sprite.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._sprite.setGeometry(0, 0, 120, 120)
-        self._frame_index = 0
-        self._sprite.setText(IDLE_FRAMES[0])
+        self._sprite = Sprite(
+            sprite_dir=sprite_dir or DEFAULT_SPRITE_DIR,
+            emoji_frames=IDLE_FRAMES,
+            parent=self,
+        )
 
         # 落点：屏幕右下角上方一点
         screen = self.screen()
         if screen is not None:
             geo = screen.availableGeometry()
-            self.move(geo.right() - 160, geo.bottom() - 200)
+            self.move(geo.right() - self.width() - 40, geo.bottom() - self.height() - 40)
 
         # 定时切帧（idle 动画）
         self._anim_timer = QTimer(self)
         self._anim_timer.timeout.connect(self._next_frame)
         self._anim_timer.start(600)
+
+        # 台词立绘与气泡使用同一显示时长；重复反应会重启同一个 timer，
+        # 不会留下旧 singleShot 提前把新状态拉回 IDLE。
+        self._reaction_timer = QTimer(self)
+        self._reaction_timer.setSingleShot(True)
+        self._reaction_timer.setInterval(DIALOGUE_DISPLAY_MS)
+        self._reaction_timer.timeout.connect(self._on_reaction_end)
 
         # HIDDEN 结束定时器（QTimer.singleShot 每次触发时重新起）
         self._hide_timer: QTimer | None = None
@@ -126,33 +142,58 @@ class Pet(QWidget):
         if new_state == self._state:
             return
         self._state = new_state
+        if new_state in {PetState.HIDDEN, PetState.HARASSED}:
+            self._reaction_timer.stop()
         if new_state == PetState.HIDDEN:
-            self._sprite.setText(HIDDEN_FRAME)
+            self._sprite.set_state("hidden", fallback_text=HIDDEN_FRAME)
         elif new_state == PetState.IDLE:
-            self._sprite.setText(IDLE_FRAMES[self._frame_index])
+            self._sprite.set_state("idle")
+        elif new_state == PetState.TALKING:
+            self._sprite.set_state("talking")
+        elif new_state == PetState.GREETING:
+            self._sprite.set_state("greeting")
+        elif new_state == PetState.DEEP_NIGHT:
+            self._sprite.set_state("deep_night")
+
+    def _on_reaction_end(self) -> None:
+        self._reaction_timer.stop()
+        if self._state in TRANSIENT_STATES:
+            self._transition_to(PetState.IDLE)
 
     # ---------- 动画 ----------
     def _next_frame(self) -> None:
         if self._state == PetState.HIDDEN:
             return
-        self._frame_index = (self._frame_index + 1) % len(IDLE_FRAMES)
-        self._sprite.setText(IDLE_FRAMES[self._frame_index])
+        self._sprite.advance_fallback_frame()
 
     # ---------- 说话 ----------
-    def say(self, text: str) -> None:
+    def say(
+        self,
+        text: str,
+        *,
+        transient_state: PetState | None = PetState.TALKING,
+    ) -> None:
         """静音开关生效时不冒泡（specs/04 §2.1 muted 状态）。"""
         if self._config.muted:
             return
+        if transient_state is not None:
+            self._transition_to(transient_state)
+            self._reaction_timer.start()
         if self._bubble is not None:
             self._bubble.close()
-        self._bubble = Bubble(text, anchor=self)
+        self._bubble = Bubble(text, anchor=self, duration_ms=DIALOGUE_DISPLAY_MS)
         self._bubble.show()
 
-    def _say_from(self, key: str) -> None:
+    def _say_from(
+        self,
+        key: str,
+        *,
+        transient_state: PetState | None = PetState.TALKING,
+    ) -> None:
         """从 dialogue 挑一句并 say；缺 key 就静默。"""
         text = self._bank.render(key, user=self._nickname)
         if text is not None:
-            self.say(text)
+            self.say(text, transient_state=transient_state)
 
     # ---------- 槽：scheduler ----------
     def on_scheduler_idle_expired(self) -> None:
@@ -165,7 +206,7 @@ class Pet(QWidget):
         """进入深夜时段 → deep_night.L1（specs/01 §3.5）。"""
         if self._state == PetState.HIDDEN:
             return
-        self._say_from("deep_night.L1")
+        self._say_from("deep_night.L1", transient_state=PetState.DEEP_NIGHT)
 
     # ---------- 槽：harassment ----------
     def on_tracker_harassment_detected(self, level: int) -> None:
@@ -181,10 +222,10 @@ class Pet(QWidget):
             return
         if lv == HarassmentLevel.WARN:
             self._transition_to(PetState.HARASSED)
-            self._say_from("harass_warn.L2")
+            self._say_from("harass_warn.L2", transient_state=None)
         elif lv == HarassmentLevel.BURST:
             self._transition_to(PetState.HARASSED)
-            self._say_from("harass_burst.L3")
+            self._say_from("harass_burst.L3", transient_state=None)
         elif lv == HarassmentLevel.HIDE:
             self._transition_to(PetState.HIDDEN)
             if self._bubble is not None:
@@ -248,7 +289,10 @@ class Pet(QWidget):
             event.ignore()
             return
         self._record_interaction("double_click")
-        self._say_from("greet.L1")
+        self._greet()
+
+    def _greet(self) -> None:
+        self._say_from("greet.L1", transient_state=PetState.GREETING)
 
     def contextMenuEvent(self, event: QContextMenuEvent | None) -> None:  # noqa: N802
         if event is None:
@@ -261,7 +305,7 @@ class Pet(QWidget):
         menu = QMenu(self)
 
         act_hi = QAction("打招呼", self)
-        act_hi.triggered.connect(lambda: self._say_from("greet.L1"))
+        act_hi.triggered.connect(self._greet)
         menu.addAction(act_hi)
 
         act_bye = QAction("再见", self)

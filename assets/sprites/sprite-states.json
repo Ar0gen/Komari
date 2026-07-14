@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "canvas": {
+    "width": 320,
+    "height": 480
+  },
+  "anchor": {
+    "x": 160,
+    "y": 480
+  },
+  "states": {
+    "idle": {
+      "file": "idle.png"
+    },
+    "talking": {
+      "file": "talking.png"
+    },
+    "greeting": {
+      "file": "greeting.png"
+    },
+    "reading": {
+      "file": "reading.png"
+    },
+    "coding": {
+      "file": "coding.png"
+    },
+    "waiting": {
+      "file": "waiting.png"
+    },
+    "success": {
+      "file": "success.png"
+    },
+    "error": {
+      "file": "error.png"
+    },
+    "deep_night": {
+      "file": "deep_night.png"
+    }
+  }
+}

@@ -21,6 +21,8 @@ ignore = ["E501"]
 
 [tool.mypy]
 python_version = "3.11"
+# data/ 是 .gitignore 下的运行时状态和可再生美术工作区，不属于发布源码。
+exclude = ["^data/"]
 # 逐步开启 strict，对齐 02 §1；关键项先开
 strict = false
 warn_return_any = true
