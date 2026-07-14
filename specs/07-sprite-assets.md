@@ -22,6 +22,7 @@
 - 9 个小鞠专属状态，每个状态固定 1 张透明 PNG，共 9 张
 - 所有资源使用 `320 × 480` 透明画布、统一底部中心锚点
 - PR-9 提供统一加载接口：PNG → 可选 GIF → emoji
+- PR-9 接通现有运行时可表达的 `idle / talking / greeting / deep_night` 四种视觉状态
 - 生成状态联系表，在实际 `320 × 480` 显示尺寸下人工确认人物一致性
 
 ### 1.2 不做
@@ -69,6 +70,20 @@
 | `deep_night` | 困倦半眯眼，一手靠近嘴边打哈欠，身体略微松垮 | 无 |
 
 姿势和表情必须独立表达状态，不依赖文字、图标或装饰性特效。
+
+### 3.1 v0.3 运行时映射
+
+| 触发 | 视觉状态 | 恢复规则 |
+|---|---|---|
+| 程序启动、瞬时反应结束 | `idle` | 常驻 |
+| 普通台词（包括 idle 提醒和“再见”） | `talking` | 4 秒后回 `idle` |
+| 双击打招呼、右键菜单“打招呼” | `greeting` | 4 秒后回 `idle` |
+| scheduler 进入深夜时段 | `deep_night` | 4 秒后回 `idle` |
+
+- 4 秒与 `Bubble` 默认显示时长使用同一常量，避免气泡和立绘恢复节奏分离
+- 瞬时状态期间出现新反应时重新计时；旧计时不得提前把新状态拉回 `idle`
+- `reading / coding / waiting / success / error` 在 v0.3 仍只提供资源，不接 Agent hook
+- 反骚扰保持永久封存；本节不恢复其触发入口，也不新增 `hidden / harassed` 美术资源
 
 ---
 
@@ -145,11 +160,12 @@ assets/sprites/
 
 ## 7 · PR-9 边界
 
-PR-9 只负责立绘资源契约和加载接口：
+PR-9 只负责立绘资源契约、加载接口和现有交互的最小状态接线：
 
 - 新增 `sprite.py`
-- 修改 `pet.py` 使用统一 Sprite 接口
+- 修改 `pet.py` 使用统一 Sprite 接口，并接通 `talking / greeting / deep_night` 后自动恢复 `idle`
 - 新增 `tests/test_sprite.py`
+- 在 `tests/test_pet_smoke.py` 覆盖三种瞬时状态及防止旧计时器冲掉后续状态
 - 增加已验收的 9 张 `assets/sprites/*.png` 运行时资源与 manifest
 
 系统托盘属于 PR-10，PyInstaller 属于 PR-11。两者不得夹带进 PR-9。

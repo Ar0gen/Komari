@@ -197,6 +197,8 @@ Claude Code 没有直接的"loop count" hook，桌宠自己**在数据层**做�
 class PetState(Enum):
     IDLE = "idle"
     TALKING = "talking"
+    GREETING = "greeting"
+    DEEP_NIGHT = "deep_night"
     HIDDEN = "hidden"
     HARASSED = "harassed"
     # 化身模式新增：
@@ -207,7 +209,7 @@ class PetState(Enum):
     AVATAR_LOOPED = "avatar_looped"          # 撑腮 / 皱眉（Loop N）
 ```
 
-**状态优先级**：`HARASSED` > `HIDDEN` > `AVATAR_*` > `TALKING` > `IDLE`。反骚扰永远第一优先，说明保真机制不允许被 agent 事件冲掉。
+**状态优先级**：`HARASSED` > `HIDDEN` > `AVATAR_*` > `GREETING / DEEP_NIGHT / TALKING` > `IDLE`。`HARASSED / HIDDEN` 仅为永久封存代码的兼容优先级；化身模式不得重新开放其默认入口。
 
 ---
 

@@ -89,7 +89,7 @@ class Pet(QWidget):
 | **台词库内容** | `dialogue.py` 的 `DialogueBank` | 构造时加载，运行时只读 |
 | **触发器计数**（骚扰计数、上次交互时间） | `scheduler.py` 的 `Scheduler` | 内部状态，对外只发 signal |
 | **UI 瞬时状态**（拖拽偏移、气泡引用、当前动画帧） | 对应 Widget 类的 `self._xxx` | 私有属性，不外泄 |
-| **状态机当前状态**（idle / talking / hidden / harassed） | `pet.py` 的 `Pet._state` | 枚举 + 集中转移方法 |
+| **状态机当前状态**（idle / talking / greeting / deep_night / hidden / harassed） | `pet.py` 的 `Pet._state` | 枚举 + 集中转移方法 |
 
 ### 2.2 铁律
 
@@ -106,6 +106,8 @@ class Pet(QWidget):
 class PetState(Enum):
     IDLE = "idle"
     TALKING = "talking"
+    GREETING = "greeting"       # 用户主动打招呼
+    DEEP_NIGHT = "deep_night"   # 深夜提醒
     HIDDEN = "hidden"           # 反骚扰"跑掉"了
     HARASSED = "harassed"       # 破防中
 
@@ -117,6 +119,8 @@ class Pet(QWidget):
 
 - **禁止**用 bool 标志组合（`is_talking + is_hidden + is_harassed`）—— 一定会漏组合
 - **禁止**在别的方法里直接赋值 `self._state = ...`，只能通过 `_transition_to()`
+- `TALKING / GREETING / DEEP_NIGHT` 是 4 秒瞬时状态，与默认气泡时长一致；到时统一经 `_transition_to(IDLE)` 恢复
+- 瞬时状态期间出现新台词时重启 4 秒计时；计时结束不得冲掉后续进入的 `HIDDEN / HARASSED`
 
 ---
 
