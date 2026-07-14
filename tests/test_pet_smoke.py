@@ -127,6 +127,76 @@ def test_deep_night_entered_triggers_say(pet_bundle: Bundle) -> None:
     assert pet._bubble is not None
 
 
+def _assert_sprite_matches(pet: Pet, filename: str) -> None:
+    from PyQt6.QtGui import QPixmap
+
+    actual = pet._sprite.pixmap()
+    expected = QPixmap(str(ASSETS_DIR / "sprites" / filename))
+    assert actual is not None
+    assert not expected.isNull()
+    assert actual.toImage() == expected.toImage()
+
+
+def test_regular_dialogue_uses_talking_sprite_then_returns_idle(
+    pet_bundle: Bundle,
+) -> None:
+    from pet import PetState
+
+    pet, _, _ = pet_bundle
+    pet._say_from("idle_long.L1")
+
+    assert pet._state == PetState.TALKING
+    assert pet._reaction_timer.isActive()
+    _assert_sprite_matches(pet, "talking.png")
+
+    pet._reaction_timer.timeout.emit()
+
+    assert pet._state == PetState.IDLE
+    _assert_sprite_matches(pet, "idle.png")
+
+
+def test_greeting_uses_greeting_sprite_and_restarts_reaction_timer(
+    pet_bundle: Bundle,
+) -> None:
+    from pet import PetState
+
+    pet, _, _ = pet_bundle
+    timer = pet._reaction_timer
+
+    pet._greet()
+    pet._greet()
+
+    assert pet._state == PetState.GREETING
+    assert pet._reaction_timer is timer
+    assert timer.isActive()
+    _assert_sprite_matches(pet, "greeting.png")
+
+
+def test_deep_night_uses_deep_night_sprite(pet_bundle: Bundle) -> None:
+    from pet import PetState
+
+    pet, sched, _ = pet_bundle
+    sched.deep_night_entered.emit()
+
+    assert pet._state == PetState.DEEP_NIGHT
+    assert pet._reaction_timer.isActive()
+    _assert_sprite_matches(pet, "deep_night.png")
+
+
+def test_reaction_timeout_does_not_override_later_protected_state(
+    pet_bundle: Bundle,
+) -> None:
+    from pet import PetState
+
+    pet, _, _ = pet_bundle
+    pet._greet()
+    pet._transition_to(PetState.HIDDEN)
+
+    pet._reaction_timer.timeout.emit()
+
+    assert pet._state == PetState.HIDDEN
+
+
 # ---------- C. 反骚扰三段式 UI 表现 ----------
 
 
