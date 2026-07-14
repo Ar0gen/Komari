@@ -235,7 +235,7 @@ class PetState(Enum):
 - **Hook 命令要不要打进 pyinstaller 单文件**？倾向：打进，用户配置 Claude Code hook 时命令是 `desktop-pet --hook <event>`，一条命令搞定
 - **Waiting Approval 要不要"抢占"用户注意**（例：把桌宠移到屏幕中央、闪烁）？倾向：**不要**，那违反 `01 §4.2` 的"油腻直球"边界；她**站起来抬头看你** 就够了，注意力抓取靠系统原生 notification（`Notification` hook 本来就会响）
 - **多 agent 场景**（用户同时开 Claude Code + 另一个 agent）：需要 spec 说清楚只支持一个 active session，还是并发；此处暂搁置
-- **"敲键盘 / 翻书"动画资源**：v0.3 才引入 QMovie，本 spec 落地前必须先有对应帧序列。资源清单待美术自行准备后写进 `06` 或独立 asset spec
+- **"敲键盘 / 翻书"动画资源**：v0.3 引入 QMovie；状态集、八帧动作与资源格式已锁定在 `07-sprite-assets.md`，化身模式只消费该契约，不另起一套美术命名
 - **克制模式开关**：默认永远是**陪写版**（§1.3 锁定，不允许改默认），但是否给用户开放 config 开关切到"克制模式"（一天说 5-10 句）？v0.4+ 施工时决定；如果给，schema 长什么样、跟反骚扰计数怎么协同，届时补
 
 ---

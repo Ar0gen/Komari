@@ -17,9 +17,9 @@
 
 | 版本 | 状态 | 目标 | 关键交付 |
 |---|---|---|---|
-| v0.1 | 🚧 施工中 | 骨架 + 硬编码台词 | 透明置顶窗 / 拖拽 / 右键菜单 / 气泡 / 定时冒泡（硬编码列表） |
-| v0.2 | 🚧 施工中 | 台词库化 + 场景触发器 | YAML 台词 / dialogue 模块 / scheduler（idle/深夜）/ 反骚扰计数 / config 昵称 / 三个彩蛋 |
-| v0.3 | 📋 计划 | 视觉与打包 | QMovie 立绘 / 系统托盘 / pyinstaller 单文件 |
+| v0.1 | ✅ 完成 | 骨架 + 硬编码台词 | 透明置顶窗 / 拖拽 / 右键菜单 / 气泡 / 定时冒泡（硬编码列表） |
+| v0.2 | ✅ 完成 | 台词库化 + 场景触发器 | YAML 台词 / dialogue 模块 / scheduler（idle/深夜）/ config 昵称 / 三个彩蛋；反骚扰代码永久封存 |
+| v0.3 | 🚧 施工中 | 视觉与打包 | QMovie 立绘 / 系统托盘 / pyinstaller 单文件 |
 | v0.4+ | 💭 构想 | LLM / 记忆 / 番茄钟 / 跨平台 | 见 §4 未来构想 |
 
 ---
@@ -88,7 +88,7 @@ requirements-dev.txt                         # 测试/lint 依赖
 
 **做**：
 
-- 立绘 / 帧动画：`QMovie` 加载 GIF/APNG 或帧序列（美术资源自行准备，spec 里只留接口）
+- 立绘 / 帧动画：`QMovie` 优先加载 GIF，PNG / emoji 逐级降级；资源状态、帧数与 QA 契约见 `07-sprite-assets.md`
 - 系统托盘图标 + 设置窗口
 - pyinstaller `--noconsole --onefile` 打包
 - 引入 pyinstaller 依赖
@@ -102,6 +102,8 @@ requirements-dev.txt                         # 测试/lint 依赖
 
 ```
 assets/sprites/                              # 立绘 / 帧序列资源
+sprite.py                                    # 立绘加载与降级接口（UI 层）
+tests/test_sprite.py                         # 立绘资源优先级与降级契约测试
 tray.py                                      # 系统托盘（UI 层）
 settings_window.py                           # 设置窗口（UI 层）
 build.spec 或 pyinstaller 配置                # 打包脚本
