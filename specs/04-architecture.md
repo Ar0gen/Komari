@@ -27,28 +27,32 @@
 ```
 ┌─────────────────────────────────────────────────┐
 │  应用层（Application）                            │
-│  ├─ main.py                                     │
+│  ├─ main.py（薄入口）                            │
+│  ├─ komari/app/bootstrap.py                     │
 │  └─ 只做：起 QApplication、装配主 Widget、退出   │
 └─────────────────────────────────────────────────┘
                      │ 只依赖 ↓
 ┌─────────────────────────────────────────────────┐
 │  UI 层（Presentation）                           │
-│  ├─ pet.py         宠物 Widget（状态机 + 交互）  │
-│  ├─ bubble.py      对话气泡                     │
+│  ├─ komari/ui/pet.py       状态机 + 交互         │
+│  ├─ komari/ui/bubble.py    对话气泡              │
+│  ├─ komari/ui/sprite.py    状态立绘              │
+│  ├─ komari/ui/tray.py      托盘与窗口协调         │
 │  └─ 只做：渲染、事件接收、发 signal              │
 └─────────────────────────────────────────────────┘
                      │ 只依赖 ↓
 ┌─────────────────────────────────────────────────┐
 │  领域层（Domain）                                │
-│  ├─ scheduler.py   触发器（idle / 深夜 / 骚扰）  │
-│  ├─ dialogue.py    台词库 + 结巴渲染             │
+│  ├─ komari/domain/scheduler.py   idle / 深夜      │
+│  ├─ komari/domain/dialogue.py    台词 + 结巴      │
+│  ├─ komari/domain/harassment.py  永久封存代码     │
 │  └─ 只做：纯逻辑，无 Qt 依赖，可脱离 GUI 跑单测   │
 └─────────────────────────────────────────────────┘
                      │ 只依赖 ↓
 ┌─────────────────────────────────────────────────┐
 │  数据层（Infrastructure）                         │
-│  ├─ config.py      配置读写                     │
-│  ├─ assets_loader  YAML / lore 加载             │
+│  ├─ komari/infrastructure/config.py              │
+│  ├─ komari/infrastructure/assets_loader.py       │
 │  └─ 只做：IO / 序列化 / schema 校验              │
 └─────────────────────────────────────────────────┘
                      │ 只依赖 ↓
@@ -57,25 +61,25 @@
 
 ### 1.2 铁律
 
-- **禁止反向依赖**：`dialogue.py` **不允许** `import PyQt6.QtWidgets`；`scheduler.py` **不允许** 引用 `Pet` 类
-- **禁止跨层跳跃**：`pet.py` **不允许**直接 `open("assets/lines.yaml")`，必须走 `dialogue.py`
+- **禁止反向依赖**：`komari.domain.dialogue` **不允许** `import PyQt6.QtWidgets`；`komari.domain.scheduler` **不允许**引用 `Pet` 类
+- **禁止跨层跳跃**：`komari.ui.pet` **不允许**直接 `open("assets/lines.yaml")`，必须走数据加载与领域接口
 - **禁止循环依赖**：任何两个模块之间不允许互相 import；发现就说明分层错了
-- **同层可以横向依赖**：例如 `bubble.py` 可以被 `pet.py` import，因为都在 UI 层
+- **同层可以横向依赖**：例如 `komari.ui.bubble` 可以被 `komari.ui.pet` import，因为都在 UI 层
 
 ### 1.3 依赖注入
 
 跨层调用**只走参数注入**，不走全局单例：
 
 ```python
-# 正例：pet.py 拿到 DialogueBank 实例作为构造参数
+# 正例：komari/ui/pet.py 拿到 DialogueBank 实例作为构造参数
 class Pet(QWidget):
     def __init__(self, bank: DialogueBank, scheduler: Scheduler) -> None:
         ...
 
-# 反例：pet.py 里直接 from dialogue import default_bank
+# 反例：komari/ui/pet.py 里直接 from komari.domain.dialogue import default_bank
 ```
 
-主入口 `main.py` 负责**装配**（wiring）：把 config → dialogue → scheduler → pet 一层一层构造好后注入。这样每一层都能独立测试。
+`komari.app.bootstrap` 负责**装配**（wiring）：把 config → dialogue → scheduler → pet 一层一层构造好后注入；根目录 `main.py` 只负责调用它。这样每一层都能独立测试。
 
 ---
 
@@ -86,10 +90,10 @@ class Pet(QWidget):
 | 状态类型 | 归属 | 访问方式 |
 |---|---|---|
 | **用户配置**（昵称、深度模式开关、静音） | `config.py` 的 `Config` 对象 | 构造参数注入，只读 |
-| **台词库内容** | `dialogue.py` 的 `DialogueBank` | 构造时加载，运行时只读 |
+| **台词库内容** | `komari.domain.dialogue.DialogueBank` | 构造时加载，运行时只读 |
 | **触发器计数**（骚扰计数、上次交互时间） | `scheduler.py` 的 `Scheduler` | 内部状态，对外只发 signal |
 | **UI 瞬时状态**（拖拽偏移、气泡引用、当前动画帧） | 对应 Widget 类的 `self._xxx` | 私有属性，不外泄 |
-| **状态机当前状态**（idle / talking / greeting / deep_night / hidden / harassed） | `pet.py` 的 `Pet._state` | 枚举 + 集中转移方法 |
+| **状态机当前状态**（idle / talking / greeting / deep_night / hidden / harassed） | `komari.ui.pet.Pet._state` | 枚举 + 集中转移方法 |
 
 ### 2.2 铁律
 
@@ -98,7 +102,7 @@ class Pet(QWidget):
 - 模块级**只允许**：常量（`IDLE_TIMEOUT_MS = 1800_000`）、类型别名、logger 实例、导入
 - 跨模块传状态用**依赖注入 + Qt signal/slot**，两条路，别的都不许
 
-### 2.3 状态机（`pet.py`）
+### 2.3 状态机（`komari/ui/pet.py`）
 
 宠物的 UI 状态必须是**枚举 + 集中转移**：
 
@@ -132,7 +136,7 @@ class Pet(QWidget):
 |---|---|---|
 | 文件 IO | 数据层（`config.py` / `assets_loader`） | 领域层 / UI 层 |
 | 时钟 / `datetime.now()` | 应用层（装配时）→ 注入到领域层 | 领域层内部**禁止**直接读时钟 |
-| 随机数 `random.xxx` | 领域层（`dialogue.py` 挑台词） | UI 层禁止业务级 random |
+| 随机数 `random.xxx` | 领域层（`komari.domain.dialogue` 挑台词） | UI 层禁止业务级 random |
 | 网络 IO | 暂无（v0.x 无网络需求） | 全部禁止 |
 | 全局 print | `main.py` 早期启动的临时输出 | 其他一律 `logging` |
 
@@ -160,7 +164,7 @@ class Scheduler:
 ### 3.3 IO 加载点
 
 - YAML / lore / config 文件**只在初始化时加载一次**，之后是内存对象
-- `dialogue.py` 拿到的是**已经解析好的 dict**，不是文件路径
+- `komari.domain.dialogue` 拿到的是**已经解析好的 dict**，不是文件路径
 - 运行时**禁止**热重载（v0.x 不做，v?.? 谈）
 
 ---
@@ -202,7 +206,7 @@ scheduler.idle_expired.connect(self.on_scheduler_idle_expired)
 
 ## 5 · 领域层的"可脱离 GUI"要求
 
-`dialogue.py` / `scheduler.py` 必须能在**没有 QApplication** 的情况下被 import 和调用。
+`komari.domain.dialogue` / `komari.domain.scheduler` 必须能在**没有 QApplication** 的情况下被 import 和调用。
 
 **验收方法**（一个测试就能钉死）：
 
@@ -228,14 +232,17 @@ def test_dialogue_bank_headless() -> None:
 
 | 文件 | 层 | 允许做 | 禁止做 |
 |---|---|---|---|
-| `main.py` | 应用 | 装配、启动、退出 | 业务逻辑、UI 细节 |
-| `pet.py` | UI | 状态机、渲染、事件转发、拖拽 | IO、时钟、台词字符串 |
-| `bubble.py` | UI | 气泡渲染、跟随定位、自动淡出 | 决定"该说什么"、时钟 |
-| `dialogue.py` | 领域 | 台词选择、结巴渲染、`{user}` 替换、保真校验 | 文件 IO、Qt 依赖、时钟 |
-| `scheduler.py` | 领域 | 计时、场景判定、发 signal | 文件 IO、UI 依赖 |
+| `main.py` | 应用 | 调用 `komari.app.bootstrap.main` | 装配细节、业务逻辑、UI 细节 |
+| `komari/app/bootstrap.py` | 应用 | 装配、启动、退出 | 业务逻辑、UI 细节 |
+| `komari/ui/pet.py` | UI | 状态机、渲染、事件转发、拖拽 | IO、时钟、台词字符串 |
+| `komari/ui/bubble.py` | UI | 气泡渲染、跟随定位、自动淡出 | 决定"该说什么"、时钟 |
+| `komari/ui/sprite.py` | UI | 状态立绘加载与单状态降级 | 业务状态判定 |
+| `komari/ui/tray.py` | UI | 托盘、菜单、窗口显隐 | 配置 IO、应用创建 |
+| `komari/domain/dialogue.py` | 领域 | 台词选择、结巴渲染、`{user}` 替换、保真校验 | 文件 IO、Qt 依赖、时钟 |
+| `komari/domain/scheduler.py` | 领域 | 计时、场景判定、发 signal | 文件 IO、UI 依赖 |
 | `avatar.py`（v0.4+，见 06） | 领域 | Agent 状态映射、Loop 计数、发 signal | 文件 IO、UI 依赖、hook 原始协议解析 |
-| `config.py` | 数据 | 读写 config.json、默认值、schema 校验 | 领域逻辑 |
-| `assets_loader.py` | 数据 | 加载 lines.yaml / lore.yaml | 领域逻辑、UI 依赖 |
+| `komari/infrastructure/config.py` | 数据 | 读写 config.json、默认值、schema 校验 | 领域逻辑 |
+| `komari/infrastructure/assets_loader.py` | 数据 | 加载 lines.yaml / lore.yaml | 领域逻辑、UI 依赖 |
 | `agent_state.py`（v0.4+，见 06） | 数据 | tail `data/agent_state.jsonl`、解析 JSON、发原始事件 | 领域逻辑、UI 依赖 |
 
 新增文件必须**先明确所在层 + 职责**，再动代码；`specs/` 里补一句话说明。

@@ -55,25 +55,31 @@
 
 ```
 DesktopPet/
-├── main.py                入口，只做 QApplication 启动
-├── pet.py                 宠物 Widget（透明置顶 + 拖拽 + 右键菜单 + 状态机）
-├── bubble.py              对话气泡
-├── dialogue.py            台词库加载 + {user} 替换 + 结巴校验
-├── scheduler.py           场景触发器（idle / 深夜 / 反骚扰计数器）
-├── config.py              用户配置读写
-├── assets/                静态资源（图片、YAML 台词、字体）
-│   └── lines.yaml
-├── data/                  运行时状态（gitignore）
-│   └── config.json
-├── tests/                 pytest 用例
-│   ├── test_dialogue.py
-│   └── conftest.py
-├── specs/                 产品规格
-├── env/                   conda 环境（gitignore）
-├── .gitignore
-├── pyproject.toml         ruff / mypy / pytest 配置
-├── requirements.txt       依赖锁定
-└── README.md
+├── main.py                         薄入口，只调用 komari.app.bootstrap.main()
+├── komari/
+│   ├── app/
+│   │   └── bootstrap.py            QApplication 启动与依赖装配
+│   ├── ui/
+│   │   ├── pet.py                  宠物 Widget + 状态机
+│   │   ├── bubble.py               对话气泡
+│   │   ├── sprite.py               状态立绘
+│   │   ├── tray.py                 系统托盘
+│   │   ├── settings_window.py      设置窗口
+│   │   └── nickname_dialog.py      首次昵称窗口
+│   ├── domain/
+│   │   ├── dialogue.py             台词选择与渲染
+│   │   ├── scheduler.py            idle / 深夜触发
+│   │   └── harassment.py           永久封存的反骚扰领域代码
+│   └── infrastructure/
+│       ├── config.py               配置读写
+│       └── assets_loader.py        YAML / lore 加载
+├── assets/                         静态资源
+├── data/                           运行时状态（gitignore）
+├── tests/                          pytest 用例（暂保持扁平）
+├── specs/                          产品规格
+├── pyproject.toml                  ruff / mypy / pytest 配置
+├── requirements.txt                运行依赖
+└── requirements-dev.txt            开发依赖
 ```
 
 **约束**：
@@ -81,7 +87,8 @@ DesktopPet/
 - 每个 `.py` 文件不超过 **300 行**（超了必须拆）
 - 每个函数不超过 **100 行**（超了必须拆）
 - 每个类不超过 **400 行**（超了必须拆）
-- `main.py` 只允许有一件事：起 `QApplication` 和主窗口
+- 根目录 `main.py` 只允许导入并调用 `komari.app.bootstrap.main`
+- Python 包内跨层 import 必须使用 `komari.<layer>.<module>` 绝对导入，禁止依赖当前工作目录
 
 ---
 

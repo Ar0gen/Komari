@@ -143,6 +143,41 @@ tests/test_tray.py                           # 托盘与设置窗口行为测试
 - 原计划 PR-11 整体取消；v0.3 不引入 PyInstaller，不产生安装包或单文件发布物
 - 打包与分发若重新启动，必须先确定目标版本并另行修改 spec，不默认归入 v0.4
 
+#### v0.3 收工后结构整理
+
+本次只调整 Python 源码位置与 import，不增加版本功能，不占用已取消的 PR-11 编号。
+
+```text
+main.py
+komari/
+├── __init__.py
+├── app/
+│   ├── __init__.py
+│   └── bootstrap.py
+├── ui/
+│   ├── __init__.py
+│   ├── pet.py
+│   ├── bubble.py
+│   ├── sprite.py
+│   ├── tray.py
+│   ├── settings_window.py
+│   └── nickname_dialog.py
+├── domain/
+│   ├── __init__.py
+│   ├── dialogue.py
+│   ├── scheduler.py
+│   └── harassment.py
+└── infrastructure/
+    ├── __init__.py
+    ├── config.py
+    └── assets_loader.py
+```
+
+- 根目录不再保留上述模块的兼容转发文件；所有调用方同步改为 `komari.*` import
+- `assets/`、`data/`、`specs/`、`tests/` 保持原位置
+- `python main.py` 启动方式保持不变
+- 129 项既有测试必须在迁移后继续通过；结构测试负责禁止旧的根目录模块回流
+
 ---
 
 ## 3 · 平台支持路线
