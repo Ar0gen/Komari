@@ -19,7 +19,7 @@
 |---|---|---|---|
 | v0.1 | ✅ 完成 | 骨架 + 硬编码台词 | 透明置顶窗 / 拖拽 / 右键菜单 / 气泡 / 定时冒泡（硬编码列表） |
 | v0.2 | ✅ 完成 | 台词库化 + 场景触发器 | YAML 台词 / dialogue 模块 / scheduler（idle/深夜）/ config 昵称 / 三个彩蛋；反骚扰代码永久封存 |
-| v0.3 | 🚧 施工中 | 视觉与打包 | 状态立绘 / 系统托盘 / pyinstaller 单文件 |
+| v0.3 | ✅ 完成 | 视觉与桌面集成 | 9 状态立绘 / 系统托盘 / 设置窗口 |
 | v0.4+ | 💭 构想 | LLM / 记忆 / 番茄钟 / 跨平台 | 见 §4 未来构想 |
 
 ---
@@ -90,12 +90,11 @@ requirements-dev.txt                         # 测试/lint 依赖
 
 - 状态立绘：`QPixmap` 加载 9 张静态 PNG，GIF / emoji 作为兼容降级；资源状态、画布与 QA 契约见 `07-sprite-assets.md`
 - 系统托盘图标 + 设置窗口
-- pyinstaller `--noconsole --onefile` 打包
-- 引入 pyinstaller 依赖
 
 **不做**：
 
 - 自动更新
+- 打包、安装器、单文件发布与分发（整体移出 v0.3，后续版本待定）
 - 跨平台（仍 Windows only）
 
 **允许存在的文件清单**（在 v0.2 清单基础上新增）：
@@ -107,7 +106,6 @@ tests/test_sprite.py                         # 立绘资源优先级与降级契
 tray.py                                      # 系统托盘（UI 层）
 settings_window.py                           # 设置窗口（UI 层）
 tests/test_tray.py                           # 托盘与设置窗口行为测试
-build.spec 或 pyinstaller 配置                # 打包脚本
 ```
 
 #### PR-10 · 系统托盘与设置窗口
@@ -136,7 +134,14 @@ build.spec 或 pyinstaller 配置                # 打包脚本
 - `settings_window.py` 只管理表单与新 `Config` 的构造，不直接读写文件
 - `tray.py` 只管理托盘、菜单和窗口显隐，通过构造参数接收宠物窗口、设置窗口与退出回调
 - `main.py` 负责托盘可用性探测、对象装配、`save_config` 回调和 Qt 对象保活
-- PR-10 不包含 PyInstaller、运行时配置热更新、Agent hook 或新的状态立绘
+- PR-10 不包含运行时配置热更新、Agent hook 或新的状态立绘
+
+#### v0.3 收工状态
+
+- PR-9 状态立绘与运行时切换已完成
+- PR-10 系统托盘与设置窗口已完成
+- 原计划 PR-11 整体取消；v0.3 不引入 PyInstaller，不产生安装包或单文件发布物
+- 打包与分发若重新启动，必须先确定目标版本并另行修改 spec，不默认归入 v0.4
 
 ---
 
@@ -153,9 +158,10 @@ build.spec 或 pyinstaller 配置                # 打包脚本
 
 ## 4 · 未来构想（v0.4+，非承诺）
 
-- **🌟 Agent 化身模式（北极星）**：她替 Claude Code 告诉你 agent 在忙什么 —— 详见 `06-agent-avatar-mode.md`。**最终形态：双通道 · 陪写版**（她读状态、不劫持终端、不替 Claude 说话，Observer 而非 Controller）。这是产品的长期方向，v0.3 之前是**前置能力铺垫**（`dialogue.py` / `scheduler.py` / `PetState` 状态机 / 立绘），v0.4 才谈落地
+- **🌟 Agent 化身模式（北极星）**：她替 Claude Code 告诉你 agent 在忙什么 —— 详见 `06-agent-avatar-mode.md`。**最终形态：双通道 · 陪写版**（她读状态、不劫持终端、不替 Claude 说话，Observer 而非 Controller）。这是产品的长期方向，截至 v0.3 完成**前置能力铺垫**（`dialogue.py` / `scheduler.py` / `PetState` 状态机 / 立绘），v0.4 才谈落地
 - **LLM 台词**：本地台词兜底 + API（Claude / GPT / 本地小模型）扩写场景反应（跟化身模式解耦，可先后）
 - **记忆系统**：她记得你上次说过什么、今天写了多久
+- **打包与分发（版本待定）**：安装器、单文件发布、自动更新与持久配置目录统一另行设计；不属于 v0.3，也不自动归入 v0.4
 - **番茄钟 / 摸鱼计时**：融入陪伴叙事，不做纯工具
 - **多角色框架**：把"小鞠"抽象成一份 character pack，允许社区新增（**不改她本身的保真**）
 - **可选语音**：非寺泽百花不可复刻，用可授权的合成或用户自备

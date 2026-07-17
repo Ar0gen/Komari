@@ -30,7 +30,7 @@
 | GUI | PyQt6 | `>=6.6,<7` | 全项目唯一 GUI 框架 |
 | 结构化数据 | PyYAML | `>=6.0` | 台词、lore、可读配置 |
 | 键鼠 idle 检测 | pynput | `>=1.7` | Windows 优先 |
-| 打包分发 | pyinstaller | `>=6.0` | 单文件冻结 |
+| 打包分发（未来候选） | pyinstaller | `>=6.0` | v0.3 不引入；未来版本重新评审后才可落地 |
 | 测试 | pytest | `>=8.0` | 保真校验必须要有 |
 | 静态检查 | ruff | `>=0.5` | 代替 flake8 + isort |
 | 格式化 | ruff format | 同上 | 代替 black，一个工具搞定 |

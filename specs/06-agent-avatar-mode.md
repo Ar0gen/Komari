@@ -234,7 +234,7 @@ class PetState(Enum):
 
 ## 7 · 开放问题（待评审后落 spec）
 
-- **Hook 命令要不要打进 pyinstaller 单文件**？倾向：打进，用户配置 Claude Code hook 时命令是 `desktop-pet --hook <event>`，一条命令搞定
+- **Hook 命令未来如何分发**？v0.3 已明确不做打包；化身模式落地时再评审可执行入口、安装方式与 hook 命令，不预设 PyInstaller 单文件
 - **Waiting Approval 要不要"抢占"用户注意**（例：把桌宠移到屏幕中央、闪烁）？倾向：**不要**，那违反 `01 §4.2` 的"油腻直球"边界；她**站起来抬头看你** 就够了，注意力抓取靠系统原生 notification（`Notification` hook 本来就会响）
 - **多 agent 场景**（用户同时开 Claude Code + 另一个 agent）：需要 spec 说清楚只支持一个 active session，还是并发；此处暂搁置
 - **"敲键盘 / 翻书"状态资源**：v0.3 引入静态状态立绘；状态集、姿势语义与资源格式已锁定在 `07-sprite-assets.md`，化身模式只消费该契约，不另起一套美术命名
