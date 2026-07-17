@@ -109,6 +109,16 @@ def test_pet_uses_fixed_canvas_sprite_and_switches_visual_state(pet_bundle: Bund
     assert pet._sprite.source == SpriteSource.PNG
 
 
+def test_pet_quit_selection_emits_application_signal(pet_bundle: Bundle) -> None:
+    pet, _, _ = pet_bundle
+    calls: list[None] = []
+    pet.quit_selected.connect(lambda: calls.append(None))
+
+    pet._request_quit()
+
+    assert calls == [None]
+
+
 # ---------- B. signal 路径 ----------
 
 

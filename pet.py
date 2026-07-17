@@ -21,7 +21,7 @@ from __future__ import annotations
 from enum import Enum
 from pathlib import Path
 
-from PyQt6.QtCore import QPoint, Qt, QTimer
+from PyQt6.QtCore import QPoint, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QContextMenuEvent, QMouseEvent
 from PyQt6.QtWidgets import QMenu, QWidget
 
@@ -59,6 +59,8 @@ TRANSIENT_STATES = frozenset({PetState.TALKING, PetState.GREETING, PetState.DEEP
 
 
 class Pet(QWidget):
+    quit_selected = pyqtSignal()
+
     def __init__(
         self,
         *,
@@ -294,6 +296,9 @@ class Pet(QWidget):
     def _greet(self) -> None:
         self._say_from("greet.L1", transient_state=PetState.GREETING)
 
+    def _request_quit(self) -> None:
+        self.quit_selected.emit()
+
     def contextMenuEvent(self, event: QContextMenuEvent | None) -> None:  # noqa: N802
         if event is None:
             return
@@ -315,7 +320,7 @@ class Pet(QWidget):
         menu.addSeparator()
 
         act_quit = QAction("退出", self)
-        act_quit.triggered.connect(self.close)
+        act_quit.triggered.connect(self._request_quit)
         menu.addAction(act_quit)
 
         menu.exec(event.globalPos())
