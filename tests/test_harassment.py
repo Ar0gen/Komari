@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from harassment import (
+from komari.domain.harassment import (
     ESCALATE_WINDOW,
     HIDE_DURATION,
     POKE_THRESHOLD,
@@ -297,7 +297,7 @@ def test_no_datetime_now_call_in_source() -> None:
     """
     import ast
 
-    src = (ROOT / "harassment.py").read_text(encoding="utf-8")
+    src = (ROOT / "komari" / "domain" / "harassment.py").read_text(encoding="utf-8")
     tree = ast.parse(src)
 
     class Visitor(ast.NodeVisitor):

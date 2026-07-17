@@ -14,7 +14,7 @@ import logging
 import random
 from typing import Literal
 
-from assets_loader import LinesYaml
+from komari.infrastructure.assets_loader import LinesYaml
 
 logger = logging.getLogger(__name__)
 

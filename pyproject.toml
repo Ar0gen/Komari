@@ -50,5 +50,5 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
-# 根目录进 sys.path，让 tests/ 里能 `from assets_loader import ...`
+# 根目录进 sys.path，让 tests/ 里能使用 `from komari...` 绝对导入
 pythonpath = ["."]

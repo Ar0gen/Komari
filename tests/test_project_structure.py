@@ -8,20 +8,28 @@ from __future__ import annotations
 
 from pathlib import Path
 
-# v0.1 允许清单（跟 03-roadmap.md §2 v0.1 节保持一致）
+# v0.3 收工后最终源码布局（跟 03-roadmap.md §2 保持一致）
 V0_1_ALLOWED_ROOT_PY: set[str] = {
     "main.py",
-    "pet.py",
-    "bubble.py",
-    "assets_loader.py",
-    "dialogue.py",
-    "scheduler.py",
-    "harassment.py",
-    "config.py",
-    "nickname_dialog.py",
-    "sprite.py",
-    "tray.py",
-    "settings_window.py",
+}
+EXPECTED_PACKAGE_PY: set[str] = {
+    "komari/__init__.py",
+    "komari/app/__init__.py",
+    "komari/app/bootstrap.py",
+    "komari/ui/__init__.py",
+    "komari/ui/pet.py",
+    "komari/ui/bubble.py",
+    "komari/ui/sprite.py",
+    "komari/ui/tray.py",
+    "komari/ui/settings_window.py",
+    "komari/ui/nickname_dialog.py",
+    "komari/domain/__init__.py",
+    "komari/domain/dialogue.py",
+    "komari/domain/scheduler.py",
+    "komari/domain/harassment.py",
+    "komari/infrastructure/__init__.py",
+    "komari/infrastructure/config.py",
+    "komari/infrastructure/assets_loader.py",
 }
 V0_1_ALLOWED_TEST_FILES: set[str] = {
     "test_project_structure.py",
@@ -37,13 +45,12 @@ V0_1_ALLOWED_TEST_FILES: set[str] = {
     "test_tray.py",
 }
 V0_1_ALLOWED_TOP_LEVEL: set[str] = {
-    # 三件套
+    # 薄入口
     "main.py",
-    "pet.py",
-    "bubble.py",
     # 目录
     "specs",
     "tests",
+    "komari",
     # 元文件
     "requirements.txt",
     "README.md",
@@ -52,24 +59,7 @@ V0_1_ALLOWED_TOP_LEVEL: set[str] = {
     # 因为 pytest/ruff/mypy 配置早于 v0.2 领域代码存在是合理的）：
     "pyproject.toml",
     "requirements-dev.txt",
-    # PR-2 破例前置（v0.2 数据层第一块，允许在 v0.1 白名单下提前落）：
-    "assets_loader.py",
     "assets",
-    # PR-3 破例前置（v0.2 领域层第一块）：
-    "dialogue.py",
-    # PR-4 破例前置（v0.2 领域层触发器）：
-    "scheduler.py",
-    # PR-5 破例前置（v0.2 领域层反骚扰）：
-    "harassment.py",
-    # PR-6 破例前置（v0.2 数据层用户配置）：
-    "config.py",
-    # PR-7 集成收官（v0.2 UI 层昵称弹窗，跟 pet.py / bubble.py 平级）：
-    "nickname_dialog.py",
-    # PR-9（v0.3 状态立绘加载与独立降级接口）：
-    "sprite.py",
-    # PR-10（v0.3 系统托盘与设置窗口）：
-    "tray.py",
-    "settings_window.py",
 }
 
 ROOT: Path = Path(__file__).parent.parent
@@ -97,12 +87,25 @@ IGNORED_TOP_LEVEL: set[str] = {
 
 
 def test_no_rogue_root_py() -> None:
-    """根目录的 .py 文件必须全部在 v0.1 允许清单里。"""
+    """根目录只保留薄 main.py，业务模块必须进入 komari 包。"""
     actual = {p.name for p in ROOT.glob("*.py")}
     extra = actual - V0_1_ALLOWED_ROOT_PY
-    assert not extra, (
-        f"根目录出现未登记的 .py：{sorted(extra)}；先改 specs/03-roadmap.md §v0.1 允许清单再落代码"
+    assert not extra, f"根目录出现未登记的 .py：{sorted(extra)}；业务模块必须进入 komari 分层包"
+
+
+def test_layered_package_files_match_spec() -> None:
+    """komari 包文件必须与 03-roadmap.md 的分层目录完全一致。"""
+    package_root = ROOT / "komari"
+    actual = (
+        {
+            path.relative_to(ROOT).as_posix()
+            for path in package_root.rglob("*.py")
+            if "__pycache__" not in path.parts
+        }
+        if package_root.exists()
+        else set()
     )
+    assert actual == EXPECTED_PACKAGE_PY
 
 
 def test_no_rogue_top_level() -> None:

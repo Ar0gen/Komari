@@ -48,11 +48,11 @@ def test_build_pet_returns_expected_tuple(
     qapp: QApplication, frozen_now_fn: Callable[[], datetime]
 ) -> None:
     """(pet, scheduler, tracker) 类型精确。"""
-    from config import Config
-    from harassment import HarassmentTracker
-    from main import build_pet
-    from pet import Pet
-    from scheduler import Scheduler
+    from komari.app.bootstrap import build_pet
+    from komari.domain.harassment import HarassmentTracker
+    from komari.domain.scheduler import Scheduler
+    from komari.infrastructure.config import Config
+    from komari.ui.pet import Pet
 
     pet, sched, tracker = build_pet(
         config=Config(),
@@ -75,8 +75,8 @@ def test_build_pet_connects_all_three_signals(
     v0.2 默认封存后，harassment_detected 只有 `Config(harassment_enabled=True)` 才 connect。
     见 specs/01 §3.3、tests/test_pet_smoke.py 的 F 组测试。
     """
-    from config import Config
-    from main import build_pet
+    from komari.app.bootstrap import build_pet
+    from komari.infrastructure.config import Config
 
     pet, sched, tracker = build_pet(
         config=Config(harassment_enabled=True),
@@ -110,10 +110,10 @@ def test_build_pet_does_not_connect_harassment_when_disabled(
 
     直接 emit signal，pet 应该完全无感知 —— 状态不变，也不冒泡。
     """
-    from config import Config
-    from harassment import HarassmentLevel
-    from main import build_pet
-    from pet import PetState
+    from komari.app.bootstrap import build_pet
+    from komari.domain.harassment import HarassmentLevel
+    from komari.infrastructure.config import Config
+    from komari.ui.pet import PetState
 
     pet, _sched, tracker = build_pet(
         config=Config(),
@@ -133,8 +133,8 @@ def test_build_pet_does_not_connect_harassment_when_disabled(
 
 def test_ensure_config_reads_existing_file(qapp: QApplication, tmp_path: Path) -> None:
     """已有 config.json → 不弹窗，直接读。"""
-    from config import Config
-    from main import ensure_config
+    from komari.app.bootstrap import ensure_config
+    from komari.infrastructure.config import Config
 
     p = tmp_path / "config.json"
     p.write_text(
@@ -151,8 +151,8 @@ def test_ensure_config_writes_to_disk_on_first_launch(
     qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """文件不存在 → 弹窗（mock 掉走默认路径）→ 落盘。"""
-    import main
-    from config import Config
+    from komari.app import bootstrap as main
+    from komari.infrastructure.config import Config
 
     # mock ask_nickname，模拟用户输入
     monkeypatch.setattr(main, "ask_nickname", lambda parent=None: "温水")
@@ -163,7 +163,7 @@ def test_ensure_config_writes_to_disk_on_first_launch(
     assert cfg.user_nickname == "温水"
     assert p.exists()
     # 磁盘上落的值也对
-    from config import load_config
+    from komari.infrastructure.config import load_config
 
     reloaded = load_config(p)
     assert reloaded.user_nickname == "温水"
@@ -178,8 +178,8 @@ def test_install_hook_returns_none_when_pynput_import_fails(
     """pynput 不可用时静默返回 None，不 raise。"""
     import builtins
 
-    from main import install_global_activity_hook
-    from scheduler import Scheduler
+    from komari.app.bootstrap import install_global_activity_hook
+    from komari.domain.scheduler import Scheduler
 
     real_import = builtins.__import__
 

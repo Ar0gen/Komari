@@ -34,9 +34,9 @@ ROOT = Path(__file__).parent.parent
 ASSETS_DIR = ROOT / "assets"
 
 if TYPE_CHECKING:
-    from harassment import HarassmentTracker
-    from pet import Pet
-    from scheduler import Scheduler
+    from komari.domain.harassment import HarassmentTracker
+    from komari.domain.scheduler import Scheduler
+    from komari.ui.pet import Pet
 
     Bundle = tuple[Pet, Scheduler, HarassmentTracker]
     NowFn = Callable[[], datetime]
@@ -69,8 +69,8 @@ def pet_bundle(qapp: QApplication, frozen_now_fn: NowFn) -> Iterator[Bundle]:
     这个 bundle 显式开着 harassment_enabled=True，是给"反骚扰 UI 表现"用例用的。
     默认关的场景另开 fixture / 单独测。
     """
-    from config import Config
-    from main import build_pet
+    from komari.app.bootstrap import build_pet
+    from komari.infrastructure.config import Config
 
     config = Config(user_nickname="温水", harassment_enabled=True)
     pet, sched, tracker = build_pet(
@@ -96,8 +96,8 @@ def test_build_pet_wires_all_five_layers(pet_bundle: Bundle) -> None:
 
 
 def test_pet_uses_fixed_canvas_sprite_and_switches_visual_state(pet_bundle: Bundle) -> None:
-    from pet import PetState
-    from sprite import Sprite, SpriteSource
+    from komari.ui.pet import PetState
+    from komari.ui.sprite import Sprite, SpriteSource
 
     pet, _, _ = pet_bundle
     assert isinstance(pet._sprite, Sprite)
@@ -150,7 +150,7 @@ def _assert_sprite_matches(pet: Pet, filename: str) -> None:
 def test_regular_dialogue_uses_talking_sprite_then_returns_idle(
     pet_bundle: Bundle,
 ) -> None:
-    from pet import PetState
+    from komari.ui.pet import PetState
 
     pet, _, _ = pet_bundle
     pet._say_from("idle_long.L1")
@@ -168,7 +168,7 @@ def test_regular_dialogue_uses_talking_sprite_then_returns_idle(
 def test_greeting_uses_greeting_sprite_and_restarts_reaction_timer(
     pet_bundle: Bundle,
 ) -> None:
-    from pet import PetState
+    from komari.ui.pet import PetState
 
     pet, _, _ = pet_bundle
     timer = pet._reaction_timer
@@ -183,7 +183,7 @@ def test_greeting_uses_greeting_sprite_and_restarts_reaction_timer(
 
 
 def test_deep_night_uses_deep_night_sprite(pet_bundle: Bundle) -> None:
-    from pet import PetState
+    from komari.ui.pet import PetState
 
     pet, sched, _ = pet_bundle
     sched.deep_night_entered.emit()
@@ -196,7 +196,7 @@ def test_deep_night_uses_deep_night_sprite(pet_bundle: Bundle) -> None:
 def test_reaction_timeout_does_not_override_later_protected_state(
     pet_bundle: Bundle,
 ) -> None:
-    from pet import PetState
+    from komari.ui.pet import PetState
 
     pet, _, _ = pet_bundle
     pet._greet()
@@ -211,8 +211,8 @@ def test_reaction_timeout_does_not_override_later_protected_state(
 
 
 def test_harassment_warn_transitions_to_harassed_and_says(pet_bundle: Bundle) -> None:
-    from harassment import HarassmentLevel
-    from pet import PetState
+    from komari.domain.harassment import HarassmentLevel
+    from komari.ui.pet import PetState
 
     pet, _, tracker = pet_bundle
     tracker.harassment_detected.emit(int(HarassmentLevel.WARN))
@@ -221,8 +221,8 @@ def test_harassment_warn_transitions_to_harassed_and_says(pet_bundle: Bundle) ->
 
 
 def test_harassment_hide_transitions_to_hidden_and_closes_bubble(pet_bundle: Bundle) -> None:
-    from harassment import HarassmentLevel
-    from pet import PetState
+    from komari.domain.harassment import HarassmentLevel
+    from komari.ui.pet import PetState
 
     pet, _, tracker = pet_bundle
     tracker.harassment_detected.emit(int(HarassmentLevel.HIDE))
@@ -241,9 +241,9 @@ def test_hidden_pet_ignores_mouse_via_tracker_is_hidden(
     """
     from datetime import timedelta
 
-    from config import Config
-    from harassment import POKE_THRESHOLD
-    from main import build_pet
+    from komari.app.bootstrap import build_pet
+    from komari.domain.harassment import POKE_THRESHOLD
+    from komari.infrastructure.config import Config
 
     # 手动构造 tracker + pet 装配（要用可推进的时钟）
     now = [datetime(2026, 7, 13, 14, 0, 0)]
@@ -271,7 +271,7 @@ def test_hidden_pet_ignores_mouse_via_tracker_is_hidden(
         # 手动 emit HIDE signal 让 pet 也转 HIDDEN（正常 wiring 就是这么走的）
         # 但 build_pet 已经 connect 了 signal，第 3 次 on_poke 时已经 emit 过
         # 此处直接断言 pet 转到 HIDDEN
-        from pet import PetState
+        from komari.ui.pet import PetState
 
         assert pet._state == PetState.HIDDEN
     finally:
@@ -282,8 +282,8 @@ def test_hidden_pet_ignores_mouse_via_tracker_is_hidden(
 
 
 def test_muted_config_silences_bubble(qapp: QApplication, frozen_now_fn: NowFn) -> None:
-    from config import Config
-    from main import build_pet
+    from komari.app.bootstrap import build_pet
+    from komari.infrastructure.config import Config
 
     pet, sched, _ = build_pet(
         config=Config(muted=True),
@@ -307,8 +307,8 @@ def test_nickname_flows_through_to_dialogue(qapp: QApplication, frozen_now_fn: N
     第二条不带；本测重点是"昵称路径"，用 always-first-choice 的假 rng 让分支
     确定性挑第一条，避免 flaky。
     """
-    from config import Config
-    from main import build_pet
+    from komari.app.bootstrap import build_pet
+    from komari.infrastructure.config import Config
 
     class _AlwaysFirst:
         """假 rng：choice() 永远返回序列首个元素。"""
@@ -341,10 +341,10 @@ def test_harassment_disabled_by_default_does_not_feed_poke(
 
     保险 2/3（`_record_interaction` 里的 `if enabled`）。
     """
-    from config import Config
-    from harassment import POKE_THRESHOLD
-    from main import build_pet
-    from pet import PetState
+    from komari.app.bootstrap import build_pet
+    from komari.domain.harassment import POKE_THRESHOLD
+    from komari.infrastructure.config import Config
+    from komari.ui.pet import PetState
 
     pet, _sched, tracker = build_pet(
         config=Config(),  # ← harassment_enabled 默认 False
@@ -375,10 +375,10 @@ def test_harassment_disabled_config_ignores_manual_signal_emit(
     保险 3/3（`on_tracker_harassment_detected` 头部的 `if not enabled: return`）。
     这测的是"意图不是实现"—— 直接绕过 wiring 检验 slot 自身的兜底。
     """
-    from config import Config
-    from harassment import HarassmentLevel
-    from main import build_pet
-    from pet import PetState
+    from komari.app.bootstrap import build_pet
+    from komari.domain.harassment import HarassmentLevel
+    from komari.infrastructure.config import Config
+    from komari.ui.pet import PetState
 
     pet, _sched, _tracker = build_pet(
         config=Config(),  # ← 默认关
@@ -401,10 +401,10 @@ def test_harassment_enabled_still_works_end_to_end(
 
     这是保险 1/3（wiring `if enabled` 分支的 True 路径）的正向覆盖。
     """
-    from config import Config
-    from harassment import HarassmentLevel
-    from main import build_pet
-    from pet import PetState
+    from komari.app.bootstrap import build_pet
+    from komari.domain.harassment import HarassmentLevel
+    from komari.infrastructure.config import Config
+    from komari.ui.pet import PetState
 
     pet, _sched, tracker = build_pet(
         config=Config(harassment_enabled=True),

@@ -27,7 +27,7 @@ def test_dialogue_module_headless() -> None:
 
         assert QApplication.instance() is None, "本测要求在无 QApplication 时跑"
 
-    from dialogue import DialogueBank
+    from komari.domain.dialogue import DialogueBank
 
     bank = DialogueBank(lines={"greet": {"L0": ["嗯。"]}})
     assert bank.render("greet.L0") == "嗯。"
@@ -35,7 +35,7 @@ def test_dialogue_module_headless() -> None:
 
 def test_assets_loader_module_headless() -> None:
     """assets_loader.py 同样不允许依赖 Qt。"""
-    from assets_loader import load_lines
+    from komari.infrastructure.assets_loader import load_lines
 
     # 缺文件降级，无异常
     result = load_lines(ROOT / "definitely-not-existing.yaml")
@@ -54,7 +54,7 @@ def test_scheduler_module_headless() -> None:
 
     from datetime import datetime
 
-    from scheduler import Scheduler
+    from komari.domain.scheduler import Scheduler
 
     now = datetime(2026, 7, 13, 14, 0, 0)
     sched = Scheduler(lambda: now)
@@ -70,7 +70,7 @@ def test_harassment_module_headless() -> None:
 
     from datetime import datetime
 
-    from harassment import HarassmentTracker
+    from komari.domain.harassment import HarassmentTracker
 
     now = datetime(2026, 7, 13, 14, 0, 0)
     tracker = HarassmentTracker(lambda: now)
@@ -80,7 +80,7 @@ def test_harassment_module_headless() -> None:
 
 def test_config_module_headless() -> None:
     """config.py 是数据层，PyQt 一点都不能沾（比 scheduler/harassment 更严）。"""
-    from config import Config, load_config
+    from komari.infrastructure.config import Config, load_config
 
     # 缺文件降级，无异常，也不需要 QApplication
     cfg = load_config(ROOT / "definitely-not-existing.json")
@@ -89,34 +89,34 @@ def test_config_module_headless() -> None:
 
 def test_dialogue_source_has_no_qt_imports() -> None:
     """静态检查 dialogue.py 源码里没有 PyQt 字样（比 runtime 检查更硬）。"""
-    src = (ROOT / "dialogue.py").read_text(encoding="utf-8")
+    src = (ROOT / "komari" / "domain" / "dialogue.py").read_text(encoding="utf-8")
     hits = [word for word in FORBIDDEN_ALL_QT if word in src]
     assert not hits, f"dialogue.py 领域层不允许出现：{hits}"
 
 
 def test_assets_loader_source_has_no_qt_imports() -> None:
     """静态检查 assets_loader.py 同样无 PyQt。"""
-    src = (ROOT / "assets_loader.py").read_text(encoding="utf-8")
+    src = (ROOT / "komari" / "infrastructure" / "assets_loader.py").read_text(encoding="utf-8")
     hits = [word for word in FORBIDDEN_ALL_QT if word in src]
     assert not hits, f"assets_loader.py 数据层不允许出现：{hits}"
 
 
 def test_scheduler_source_has_no_ui_qt() -> None:
     """静态检查 scheduler.py 源码里没有 UI 层 Qt 字样（QtCore 允许，§5 例外）。"""
-    src = (ROOT / "scheduler.py").read_text(encoding="utf-8")
+    src = (ROOT / "komari" / "domain" / "scheduler.py").read_text(encoding="utf-8")
     hits = [word for word in FORBIDDEN_UI_QT if word in src]
     assert not hits, f"scheduler.py 领域层不允许出现 UI Qt：{hits}"
 
 
 def test_harassment_source_has_no_ui_qt() -> None:
     """静态检查 harassment.py 同样只封 UI 层 Qt（QtCore 允许，§5 例外）。"""
-    src = (ROOT / "harassment.py").read_text(encoding="utf-8")
+    src = (ROOT / "komari" / "domain" / "harassment.py").read_text(encoding="utf-8")
     hits = [word for word in FORBIDDEN_UI_QT if word in src]
     assert not hits, f"harassment.py 领域层不允许出现 UI Qt：{hits}"
 
 
 def test_config_source_has_no_qt_imports() -> None:
     """静态检查 config.py 数据层，PyQt 一点都不能沾。"""
-    src = (ROOT / "config.py").read_text(encoding="utf-8")
+    src = (ROOT / "komari" / "infrastructure" / "config.py").read_text(encoding="utf-8")
     hits = [word for word in FORBIDDEN_ALL_QT if word in src]
     assert not hits, f"config.py 数据层不允许出现：{hits}"

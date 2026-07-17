@@ -22,7 +22,7 @@ ROOT = Path(__file__).parent.parent
 IDLE_ICON = ROOT / "assets" / "sprites" / "idle.png"
 
 if TYPE_CHECKING:
-    from settings_window import SettingsWindow
+    from komari.ui.settings_window import SettingsWindow
 
 
 @pytest.fixture(scope="module")
@@ -36,8 +36,8 @@ def qapp() -> QApplication:
 
 @pytest.fixture
 def settings_window(qapp: QApplication) -> Iterator[SettingsWindow]:
-    from config import Config
-    from settings_window import SettingsWindow
+    from komari.infrastructure.config import Config
+    from komari.ui.settings_window import SettingsWindow
 
     window = SettingsWindow(config=Config(user_nickname="温水"), save_fn=lambda _cfg: None)
     yield window
@@ -47,8 +47,8 @@ def settings_window(qapp: QApplication) -> Iterator[SettingsWindow]:
 def test_settings_window_initializes_supported_fields(qapp: QApplication) -> None:
     from PyQt6.QtCore import QObject
 
-    from config import Config
-    from settings_window import SettingsWindow
+    from komari.infrastructure.config import Config
+    from komari.ui.settings_window import SettingsWindow
 
     config = Config(
         user_nickname="温水",
@@ -76,8 +76,8 @@ def test_settings_save_builds_new_config_and_preserves_hidden_field(
 ) -> None:
     from PyQt6.QtWidgets import QDialogButtonBox
 
-    from config import Config
-    from settings_window import SettingsWindow
+    from komari.infrastructure.config import Config
+    from komari.ui.settings_window import SettingsWindow
 
     saved: list[Config] = []
     original = Config(user_nickname="旧称呼", harassment_enabled=True)
@@ -109,8 +109,8 @@ def test_settings_save_builds_new_config_and_preserves_hidden_field(
 def test_settings_empty_nickname_uses_default(qapp: QApplication) -> None:
     from PyQt6.QtWidgets import QDialogButtonBox
 
-    from config import Config
-    from settings_window import SettingsWindow
+    from komari.infrastructure.config import Config
+    from komari.ui.settings_window import SettingsWindow
 
     saved: list[Config] = []
     window = SettingsWindow(config=Config(user_nickname="旧称呼"), save_fn=saved.append)
@@ -127,8 +127,8 @@ def test_settings_empty_nickname_uses_default(qapp: QApplication) -> None:
 def test_settings_cancel_does_not_save(qapp: QApplication) -> None:
     from PyQt6.QtWidgets import QDialogButtonBox
 
-    from config import Config
-    from settings_window import SettingsWindow
+    from komari.infrastructure.config import Config
+    from komari.ui.settings_window import SettingsWindow
 
     saved: list[Config] = []
     window = SettingsWindow(config=Config(), save_fn=saved.append)
@@ -146,7 +146,7 @@ def test_tray_toggle_updates_pet_visibility_and_action_text(
 ) -> None:
     from PyQt6.QtWidgets import QWidget
 
-    from tray import TrayController
+    from komari.ui.tray import TrayController
 
     pet = QWidget()
     pet.show()
@@ -174,7 +174,7 @@ def test_tray_single_click_toggles_but_other_activation_does_not(
 ) -> None:
     from PyQt6.QtWidgets import QSystemTrayIcon, QWidget
 
-    from tray import TrayController
+    from komari.ui.tray import TrayController
 
     pet = QWidget()
     pet.show()
@@ -200,7 +200,7 @@ def test_tray_reuses_injected_settings_window(
 ) -> None:
     from PyQt6.QtWidgets import QWidget
 
-    from tray import TrayController
+    from komari.ui.tray import TrayController
 
     pet = QWidget()
     controller = TrayController(
@@ -225,7 +225,7 @@ def test_tray_quit_hides_icon_and_calls_injected_callback(
 ) -> None:
     from PyQt6.QtWidgets import QWidget
 
-    from tray import TrayController
+    from komari.ui.tray import TrayController
 
     calls: list[None] = []
     pet = QWidget()
@@ -251,10 +251,10 @@ def test_unavailable_system_tray_degrades_without_controller(
 ) -> None:
     from PyQt6.QtWidgets import QWidget
 
-    from config import Config
-    from main import install_system_tray
+    from komari.app.bootstrap import install_system_tray
+    from komari.infrastructure.config import Config
 
-    caplog.set_level(logging.WARNING, logger="main")
+    caplog.set_level(logging.WARNING, logger="komari.app.bootstrap")
     pet = QWidget()
     qapp.setQuitOnLastWindowClosed(True)
     try:
@@ -280,8 +280,8 @@ def test_available_system_tray_enables_tray_application_lifetime(
 ) -> None:
     from PyQt6.QtWidgets import QWidget
 
-    from config import Config
-    from main import install_system_tray
+    from komari.app.bootstrap import install_system_tray
+    from komari.infrastructure.config import Config
 
     pet = QWidget()
     qapp.setQuitOnLastWindowClosed(True)
@@ -307,7 +307,7 @@ def test_available_system_tray_enables_tray_application_lifetime(
 def test_tray_application_lifetime_ignores_last_window_close(
     qapp: QApplication,
 ) -> None:
-    from main import configure_application_for_tray
+    from komari.app.bootstrap import configure_application_for_tray
 
     qapp.setQuitOnLastWindowClosed(True)
     try:

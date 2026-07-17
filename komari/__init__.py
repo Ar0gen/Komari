@@ -1,0 +1,1 @@
+"""Komari desktop pet package."""

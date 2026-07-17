@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from scheduler import (
+from komari.domain.scheduler import (
     DEFAULT_DEEP_NIGHT_END_HOUR,
     DEFAULT_DEEP_NIGHT_HOUR,
     DEFAULT_IDLE_TIMEOUT,
@@ -337,7 +337,7 @@ def test_no_datetime_now_call_in_source() -> None:
     """
     import ast
 
-    src = (ROOT / "scheduler.py").read_text(encoding="utf-8")
+    src = (ROOT / "komari" / "domain" / "scheduler.py").read_text(encoding="utf-8")
     tree = ast.parse(src)
 
     class Visitor(ast.NodeVisitor):

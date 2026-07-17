@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from assets_loader import (
+from komari.infrastructure.assets_loader import (
     LinesYaml,
     LoreYaml,
     _fallback_lines,

@@ -65,8 +65,8 @@ def write_gif(path: Path) -> None:
 
 
 def test_png_has_priority_over_gif(qapp: QApplication, sprite_dir: Path) -> None:
-    assert importlib.util.find_spec("sprite") is not None, "sprite.py 尚未实现"
-    from sprite import Sprite, SpriteSource
+    assert importlib.util.find_spec("komari.ui.sprite") is not None, "komari/ui/sprite.py 尚未实现"
+    from komari.ui.sprite import Sprite, SpriteSource
 
     write_png(sprite_dir / "idle.png")
     write_gif(sprite_dir / "idle.gif")
@@ -82,7 +82,7 @@ def test_png_has_priority_over_gif(qapp: QApplication, sprite_dir: Path) -> None
 
 
 def test_invalid_png_degrades_to_valid_gif(qapp: QApplication, sprite_dir: Path) -> None:
-    from sprite import Sprite, SpriteSource
+    from komari.ui.sprite import Sprite, SpriteSource
 
     (sprite_dir / "idle.png").write_bytes(b"not a png")
     write_gif(sprite_dir / "idle.gif")
@@ -98,7 +98,7 @@ def test_invalid_png_degrades_to_valid_gif(qapp: QApplication, sprite_dir: Path)
 
 
 def test_missing_or_invalid_assets_degrade_to_emoji(qapp: QApplication, sprite_dir: Path) -> None:
-    from sprite import Sprite, SpriteSource
+    from komari.ui.sprite import Sprite, SpriteSource
 
     (sprite_dir / "idle.gif").write_bytes(b"not a gif")
 
@@ -113,7 +113,7 @@ def test_missing_or_invalid_assets_degrade_to_emoji(qapp: QApplication, sprite_d
 
 
 def test_emoji_fallback_cycles_but_png_does_not(qapp: QApplication, sprite_dir: Path) -> None:
-    from sprite import Sprite, SpriteSource
+    from komari.ui.sprite import Sprite, SpriteSource
 
     widget = Sprite(sprite_dir=sprite_dir, emoji_frames=("🌸", "😳"))
     try:
@@ -131,7 +131,7 @@ def test_emoji_fallback_cycles_but_png_does_not(qapp: QApplication, sprite_dir: 
 
 
 def test_each_state_degrades_independently(qapp: QApplication, sprite_dir: Path) -> None:
-    from sprite import Sprite, SpriteSource
+    from komari.ui.sprite import Sprite, SpriteSource
 
     write_png(sprite_dir / "idle.png")
     widget = Sprite(sprite_dir=sprite_dir, emoji_frames=("🌸", "😳"))

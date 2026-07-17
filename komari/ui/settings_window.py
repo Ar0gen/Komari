@@ -15,8 +15,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from config import Config
-from nickname_dialog import DEFAULT_NICKNAME, MAX_NICKNAME_LEN
+from komari.infrastructure.config import Config
+from komari.ui.nickname_dialog import DEFAULT_NICKNAME, MAX_NICKNAME_LEN
 
 
 class SettingsWindow(QDialog):

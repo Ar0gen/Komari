@@ -25,17 +25,17 @@ from PyQt6.QtCore import QPoint, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QContextMenuEvent, QMouseEvent
 from PyQt6.QtWidgets import QMenu, QWidget
 
-from bubble import Bubble
-from config import Config
-from dialogue import DialogueBank
-from harassment import HIDE_DURATION, HarassmentLevel, HarassmentTracker
-from scheduler import Scheduler
-from sprite import Sprite
+from komari.domain.dialogue import DialogueBank
+from komari.domain.harassment import HIDE_DURATION, HarassmentLevel, HarassmentTracker
+from komari.domain.scheduler import Scheduler
+from komari.infrastructure.config import Config
+from komari.ui.bubble import Bubble
+from komari.ui.sprite import Sprite
 
 # 精灵资源损坏或缺失时的最终 emoji 降级。
 IDLE_FRAMES = ["🌸", "😳", "🙈", "📖"]
 HIDDEN_FRAME = "💨"
-DEFAULT_SPRITE_DIR = Path(__file__).parent / "assets" / "sprites"
+DEFAULT_SPRITE_DIR = Path(__file__).resolve().parents[2] / "assets" / "sprites"
 DIALOGUE_DISPLAY_MS = 4000
 
 # HIDDEN 静默时长以 harassment tracker 为唯一真相源，

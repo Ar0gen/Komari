@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from config import Config, load_config, save_config
+from komari.infrastructure.config import Config, load_config, save_config
 
 ROOT = Path(__file__).parent.parent
 
@@ -58,7 +58,7 @@ def test_load_missing_file_returns_default(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """缺文件 → 默认 Config + log warning。"""
-    caplog.set_level(logging.WARNING, logger="config")
+    caplog.set_level(logging.WARNING, logger="komari.infrastructure.config")
     cfg = load_config(tmp_path / "no-such.json")
     assert cfg == Config()
     assert any("缺失" in rec.message for rec in caplog.records)
@@ -66,7 +66,7 @@ def test_load_missing_file_returns_default(
 
 def test_load_bad_json_returns_default(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     """JSON 解析失败 → 默认 Config + log warning。"""
-    caplog.set_level(logging.WARNING, logger="config")
+    caplog.set_level(logging.WARNING, logger="komari.infrastructure.config")
     p = tmp_path / "config.json"
     p.write_text("{ not json", encoding="utf-8")
     cfg = load_config(p)
@@ -78,7 +78,7 @@ def test_load_non_dict_root_returns_default(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """顶层不是 dict（比如是 list）→ 默认 Config + log warning。"""
-    caplog.set_level(logging.WARNING, logger="config")
+    caplog.set_level(logging.WARNING, logger="komari.infrastructure.config")
     p = tmp_path / "config.json"
     p.write_text('["not", "a", "dict"]', encoding="utf-8")
     cfg = load_config(p)
@@ -93,7 +93,7 @@ def test_load_field_wrong_type_falls_back_to_default(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """单字段类型错 → 该字段走默认，其他字段仍然取用户值。"""
-    caplog.set_level(logging.WARNING, logger="config")
+    caplog.set_level(logging.WARNING, logger="komari.infrastructure.config")
     p = tmp_path / "config.json"
     p.write_text(
         json.dumps(
@@ -127,7 +127,7 @@ def test_load_missing_field_falls_back_to_default(tmp_path: Path) -> None:
 
 def test_load_unknown_field_is_ignored(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     """未知字段（比如 forward compat 里 v0.3 加了 talk_interval）→ 静默忽略 + log info。"""
-    caplog.set_level(logging.INFO, logger="config")
+    caplog.set_level(logging.INFO, logger="komari.infrastructure.config")
     p = tmp_path / "config.json"
     p.write_text(
         json.dumps({"user_nickname": "你", "debug_flag": True, "future_field": 42}),
@@ -180,7 +180,7 @@ def test_load_int_in_bool_field_is_rejected(
 
     这条防 Python 里 bool 是 int 子类的坑：`isinstance(True, int) == True`。
     """
-    caplog.set_level(logging.WARNING, logger="config")
+    caplog.set_level(logging.WARNING, logger="komari.infrastructure.config")
     p = tmp_path / "config.json"
     p.write_text(json.dumps({"muted": 1}), encoding="utf-8")
     cfg = load_config(p)

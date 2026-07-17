@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from assets_loader import LinesYaml, load_lines
-from dialogue import DEFAULT_USER, DialogueBank, _stutter_user
+from komari.domain.dialogue import DEFAULT_USER, DialogueBank, _stutter_user
+from komari.infrastructure.assets_loader import LinesYaml, load_lines
 
 ROOT = Path(__file__).parent.parent
 LINES_PATH = ROOT / "assets" / "lines.yaml"
