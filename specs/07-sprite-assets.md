@@ -5,7 +5,7 @@
 > 关系:
 > - 承接 `01-character-komari.md` 的人物外观与保真边界
 > - 承接 `03-roadmap.md` v0.3 的状态立绘交付
-> - 为 `06-agent-avatar-mode.md` 的未来化身状态预先提供美术资源
+> - 为 `09-agent-context-adapters.md` 的 Agent 感知状态预先提供美术资源
 
 ---
 

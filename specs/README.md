@@ -7,9 +7,12 @@
 | 01 | [01-character-komari.md](01-character-komari.md) | 角色 · 小鞠知花人设 · 陪伴行为设计 | 长期规范 |
 | 02 | [02-coding-spec.md](02-coding-spec.md) | 工程规范 · 技术栈 · 代码风格 · 测试 · Git · DoD | 长期规范 |
 | 03 | [03-roadmap.md](03-roadmap.md) | 版本节奏 · 每版做什么 / 不做什么 · 未来构想 | 活文档 |
-| 04 | [04-architecture.md](04-architecture.md) | 架构约束 · 分层 · 依赖方向 · 状态归属 · 副作用隔离 | 长期规范 |
+| 04 | [04-architecture.md](04-architecture.md) | 长期原则 · 技术分层 × 能力模块 · v0.4 参考架构 · 部署演进 | 长期原则 + 当前参考 |
 | 05 | [05-ai-workflow.md](05-ai-workflow.md) | AI 改代码工作流 · 先分析后动手 · 架构违规先声明 · 免确认清单 | 长期规范 |
-| 06 | [06-agent-avatar-mode.md](06-agent-avatar-mode.md) | Agent 化身模式 · 状态映射 · Hook 协议 · 保真边界（北极星） | 长期规范 |
+| 06 | [06-agent-avatar-mode.md](06-agent-avatar-mode.md) | Claude 专属化身模式的历史决策记录 | **已废弃** |
+| 07 | [07-sprite-assets.md](07-sprite-assets.md) | 静态状态立绘 · 资源格式 · 视觉 QA | v0.3 锁定规范 |
+| 08 | [08-conversation-and-context.md](08-conversation-and-context.md) | 自然对话 · 情境融合 · 打扰策略 · 远期环境感知 | 长期规范 |
+| 09 | [09-agent-context-adapters.md](09-agent-context-adapters.md) | Codex / Claude 双 Agent 感知 · Hook 适配 · Observer 边界 | 长期规范 |
 
 ## 命名约定
 
@@ -26,8 +29,5 @@
 
 ## 计划中的 spec 位（占位，写到再落地）
 
-- `07-visuals-and-assets.md` — 立绘、动画、气泡 UI 视觉规格（长期规范）
-- `08-dialogue-library.md` — 台词库结构、保真校验、扩展流程（长期规范）
-- `09-triggers-and-scheduler.md` — 事件触发器设计（长期规范）
 - `10-config-and-persistence.md` — 用户配置与本地存储（长期规范）
 - `11-packaging-and-distribution.md` — 打包、更新、分发（长期规范）

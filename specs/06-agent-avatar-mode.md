@@ -1,7 +1,10 @@
-# 小鞠知花 · Agent 化身模式 · Spec
+# [DEPRECATED] 小鞠知花 · Claude Agent 化身模式 · Historical Spec
 
 > Owner: 用户 / 起草: Claude
-> 状态: **长期规范** —— 化身模式的定位、决策、Agent 状态映射、协议、保真边界
+> 状态: **已废弃，仅作历史决策记录**
+> 废弃原因: 产品已从“陪写代码的 Claude 化身”转向“持续生活在电脑里的小鞠”；Agent 只是环境感知来源之一，且首批必须同时支持 Codex 与 Claude。
+> 当前规范: `08-conversation-and-context.md`（统一情境核心）与 `09-agent-context-adapters.md`（Codex / Claude 适配）
+> 本文件从 2026-08-19 起不再具有约束力；下文的“锁定”“永久”等措辞只代表旧方案当时的决策，不得用于评审新实现。
 > 关系:
 > - 承接 `01-character-komari.md`：化身模式是"她"在做的**具体场景**，人设 / 结巴 / 反骚扰底色**全部继承**，不重写
 > - 承接 `04-architecture.md`：本文件定义 Agent 化身相关模块的**接口与协议**，模块的层归属见 04

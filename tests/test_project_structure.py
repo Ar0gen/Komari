@@ -51,9 +51,10 @@ V0_1_ALLOWED_TOP_LEVEL: set[str] = {
     "specs",
     "tests",
     "komari",
-    # 元文件
-    "requirements.txt",
+    # 项目元文件
+    "AGENTS.md",
     "README.md",
+    "requirements.txt",
     ".gitignore",
     # PR-1 破例前置（v0.2 工具链，允许在 v0.1 白名单下提前落，
     # 因为 pytest/ruff/mypy 配置早于 v0.2 领域代码存在是合理的）：
